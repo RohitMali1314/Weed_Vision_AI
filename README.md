@@ -1,6 +1,6 @@
-# 🌾 KrishiSayak(Weed Vision AI) — AI-Powered Crop & Weed Management Platform
+# 🌾 Krishisahayak(Weed Vision AI) — AI-Powered Crop & Weed Management Platform
 
-**KrishiSayak** is an AI-powered agricultural assistance platform designed to help farmers identify weeds, receive crop and fertilizer recommendations, monitor market prices, manage farm activities, and access useful agricultural services through a simple and multilingual interface.
+**KrishiSahayak** is an AI-powered agricultural assistance platform designed to help farmers identify weeds, receive crop and fertilizer recommendations, monitor market prices, manage farm activities, and access useful agricultural services through a simple and multilingual interface.
 
 🌐 **Live Demo:** https://weed-vision-ai.vercel.app/
 
@@ -8,7 +8,7 @@
 
 ## 📌 Overview
 
-KrishiSayak combines modern web technologies with AI-based crop and weed analysis to provide farmers with practical, accessible, and easy-to-use agricultural tools.
+KrishiSahayak combines modern web technologies with AI-based crop and weed analysis to provide farmers with practical, accessible, and easy-to-use agricultural tools.
 
 The platform is designed with a focus on:
 
