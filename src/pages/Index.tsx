@@ -1,26 +1,20 @@
-import { useState, useEffect, useRef } from "react";
-import { Upload, Loader2, AlertCircle, Sparkles, Leaf, Download, FileText } from "lucide-react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { Upload, Loader2, AlertCircle, Sparkles, Download, FileText } from "lucide-react";
 import { motion } from "framer-motion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ImageUpload } from "@/components/ImageUpload";
 import { ResultsDisplay } from "@/components/ResultsDisplay";
 import { DetectionTable } from "@/components/DetectionTable";
 import { FieldReviewGuidance } from "@/components/FertilizerRecommendations";
-import { SupportChat } from "@/components/SupportChat";
 import { WhatsAppShare } from "@/components/WhatsAppShare";
 import { NearbyShopLocator } from "@/components/NearbyShopLocator";
-import { FeedbackSection } from "@/components/FeedbackSection";
-import { DashboardStats } from "@/components/DashboardStats";
-import { ScanHistory } from "@/components/ScanHistory";
 import { SprayManagement } from "@/components/SprayManagement";
-import { FarmProfitCalculator } from "@/components/FarmProfitCalculator";
-import { MarketPrices } from "@/components/MarketPrices";
-import { AgriStore } from "@/components/AgriStore";
-import { HomeHero, ScanGuide } from "@/components/HomeHero";
-import { FarmWeather } from "@/components/FarmWeather";
-import { FarmNotebook, FarmResources } from "@/components/FarmNotebook";
+import { ScanGuide } from "@/components/HomeHero";
 import { exportScanCsv, parsePrediction, validateImage } from "@/lib/prediction";
 import "@/weedvision.css";
+import "@/wv2.css";
+import { FarmWorkspace, FarmHome, useFarmPage, PageHeading } from "@/components/FarmWorkspace";
+import { BackendStatus } from "@/components/BackendStatus";
 import { deviceSupabase as supabase } from "@/lib/deviceSupabase";
 import { getDeviceId } from "@/lib/deviceId";
 
@@ -28,6 +22,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
+
+const SupportChat=lazy(()=>import("@/components/SupportChat").then(m=>({default:m.SupportChat})));
+const FeedbackSection=lazy(()=>import("@/components/FeedbackSection").then(m=>({default:m.FeedbackSection})));
+const DashboardStats=lazy(()=>import("@/components/DashboardStats").then(m=>({default:m.DashboardStats})));
+const ScanHistory=lazy(()=>import("@/components/ScanHistory").then(m=>({default:m.ScanHistory})));
+const FarmProfitCalculator=lazy(()=>import("@/components/FarmProfitCalculator").then(m=>({default:m.FarmProfitCalculator})));
+const MarketPrices=lazy(()=>import("@/components/MarketPrices").then(m=>({default:m.MarketPrices})));
+const AgriStore=lazy(()=>import("@/components/AgriStore").then(m=>({default:m.AgriStore})));
+const FarmWeather=lazy(()=>import("@/components/FarmWeather").then(m=>({default:m.FarmWeather})));
+const FarmNotebook=lazy(()=>import("@/components/FarmNotebook").then(m=>({default:m.FarmNotebook})));
+const FarmCalendar=lazy(()=>import("@/components/FarmCalendar").then(m=>({default:m.FarmCalendar})));
+const SoilDashboard=lazy(()=>import("@/components/SoilDashboard").then(m=>({default:m.SoilDashboard})));
+const SchemeExplorer=lazy(()=>import("@/components/SchemeExplorer").then(m=>({default:m.SchemeExplorer})));
+const FarmNews=lazy(()=>import("@/components/FarmNews").then(m=>({default:m.FarmNews})));
 
 export interface Detection {
   label: string;
@@ -68,6 +76,7 @@ const Index = () => {
   const previewRef = useRef<string | null>(null);
   const { toast } = useToast();
   const { t } = useTranslation();
+  const page=useFarmPage();
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
@@ -179,14 +188,14 @@ const Index = () => {
   };
 
   return (
-    <div className="wv-home min-h-screen">
-      <HomeHero />
-      <main>
-      <section id="scan" aria-labelledby="scan-heading" className="wv-segment wv-section">
+    <FarmWorkspace page={page}>
+      <Suspense fallback={<div role="status" className="py-12 flex justify-center text-primary"><Loader2 className="animate-spin" aria-label={t("upgrade.loadingHistory")}/></div>}>
+      {page==="home"&&<FarmHome/>}
+      {page==="scan"&&<section id="scan" aria-labelledby="scan-heading" className="wv-segment wv-section">
         <div className="wv-wrap">
           <div className="mb-5 flex items-end justify-between gap-3 flex-wrap">
             <div><h2 id="scan-heading" className="wv-section-heading">{t("upgrade.scanTitle")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("upgrade.scanDescription")}</p></div>
-            <span className="text-xs font-semibold text-primary bg-primary/10 px-3 py-1.5 rounded-full">YOLOv11</span>
+            <BackendStatus/>
           </div>
         <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_.8fr] gap-5 lg:gap-7">
           {/* Upload Section */}
@@ -342,63 +351,28 @@ const Index = () => {
           </motion.div>
         )}
         </div>
-      </section>
+      </section>}
 
-      <section id="history" aria-labelledby="history-heading" className="wv-wrap wv-section">
+      {page==="history"&&<section id="history" aria-labelledby="history-heading" className="wv-wrap wv-section">
         <div className="mb-5"><h2 id="history-heading" className="wv-section-heading">{t("upgrade.dashboardTitle")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("upgrade.dashboardDescription")}</p></div>
         <div className="space-y-5">
           <DashboardStats key={`stats-${scanCount}`} />
           <ScanHistory key={`history-${scanCount}`} onHistoryChanged={() => setScanCount(count => count + 1)} />
         </div>
-      </section>
-
-      <FarmNotebook />
-
-      <section id="market" aria-labelledby="market-heading" className="wv-segment wv-section">
-        <div className="wv-wrap space-y-5">
-          <div><h2 id="market-heading" className="wv-section-heading">{t("upgrade.farmTools")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("upgrade.farmToolsDescription")}</p></div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-            <MarketPrices />
-            <div className="space-y-5 min-w-0"><FarmWeather /><FarmProfitCalculator /></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="store" aria-labelledby="store-heading" className="wv-wrap wv-section">
-        <h2 id="store-heading" className="wv-section-heading mb-4">{t("upgrade.navStore")}</h2>
-        <AgriStore />
-      </section>
-      <FarmResources />
-      <section id="feedback" aria-label={t("upgrade.feedbackTitle")} className="wv-wrap pb-12"><FeedbackSection /></section>
-      </main>
-
-      <SupportChat />
-      
-      {/* Footer */}
-      <footer className="border-t bg-card">
-        <div className="wv-wrap py-9">
-          <div className="flex items-center justify-center gap-2 text-primary font-bold mb-5"><Leaf className="h-5 w-5"/> WeedVision AI</div>
-          <div className="text-center">
-            <h3 className="text-lg font-semibold text-foreground mb-4">
-              {t("footer.developedBy")}
-            </h3>
-            <div className="flex flex-wrap justify-center gap-3">
-              {["Rohit Mali", "Sakshi Padalkar", "Shivam Narevekar"].map((name) => (
-                <span
-                  key={name}
-                  className="px-5 py-2.5 glass-subtle hover-lift text-foreground font-medium cursor-default"
-                >
-                  {name}
-                </span>
-              ))}
-            </div>
-            <p className="mt-5 text-sm text-muted-foreground">
-              {t("footer.tagline")}
-            </p>
-          </div>
-        </div>
-      </footer>
-    </div>
+      </section>}
+      {page==="crops"&&<FarmNotebook />}
+      {page==="calendar"&&<FarmCalendar/>}
+      {page==="soil"&&<SoilDashboard/>}
+      {page==="news"&&<FarmNews/>}
+      {page==="schemes"&&<SchemeExplorer/>}
+      {page==="market"&&<><PageHeading title={t("v2.market")} description={t("v2.marketDesc")}/><MarketPrices/></>}
+      {page==="weather"&&<><PageHeading title={t("v2.weather")} description={t("v2.weatherDesc")}/><FarmWeather/></>}
+      {page==="analytics"&&<><PageHeading title={t("v2.analytics")} description={t("v2.analyticsDesc")}/><div className="space-y-5"><DashboardStats key={`stats-${scanCount}`}/><FarmProfitCalculator/></div></>}
+      {page==="assistant"&&<SupportChat/>}
+      {page==="store"&&<><PageHeading title={t("v2.store")}/><AgriStore/></>}
+      {page==="feedback"&&<><PageHeading title={t("v2.feedback")}/><FeedbackSection/></>}
+      </Suspense>
+    </FarmWorkspace>
   );
 };
 

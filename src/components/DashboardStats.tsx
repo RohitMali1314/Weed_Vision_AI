@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { deviceSupabase as supabase } from "@/lib/deviceSupabase";
 import { getDeviceId } from "@/lib/deviceId";
 import { useTranslation } from "react-i18next";
+import { classifyDetection } from "@/lib/prediction";
 
 interface Stats {
   totalScans: number;
@@ -45,7 +46,7 @@ export const DashboardStats = () => {
           const detections = r.detections as any[];
           if (Array.isArray(detections)) {
             detections.forEach((d: any) => {
-              if (d.label) {
+              if (typeof d?.label === "string" && classifyDetection(d.label) === "weed") {
                 weedCounts[d.label] = (weedCounts[d.label] || 0) + 1;
               }
             });
