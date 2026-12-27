@@ -13,7 +13,7 @@ export const DetectionTable = ({ detections }: { detections: Detection[] }) => {
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {(["crop", "weed", "unclassified", "review"] as const).map(kind => (
-          <div key={kind} className="rounded-xl border bg-secondary/30 p-3">
+          <div key={kind} className={`wv-result-metric rounded-xl border bg-secondary/30 p-3 ${kind==="review" ? "wv-result-review" : ""}`}>
             <div className={`text-2xl font-bold tabular-nums ${kind === "review" ? "text-warning" : "text-foreground"}`}>{summary[kind]}</div>
             <p className="text-sm text-muted-foreground">{t(`review.count.${kind}`)}</p>
           </div>
@@ -24,7 +24,7 @@ export const DetectionTable = ({ detections }: { detections: Detection[] }) => {
         <p role="status" className="py-5 text-sm text-muted-foreground">{t("review.noDetections")}</p>
       ) : (
         <>
-          <div className="rounded-lg border">
+          <div className="rounded-lg border overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow>

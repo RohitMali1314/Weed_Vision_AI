@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Upload, Loader2, AlertCircle, Sparkles, Leaf, Download } from "lucide-react";
+import { Upload, Loader2, AlertCircle, Sparkles, Leaf, Download, FileText } from "lucide-react";
 import { motion } from "framer-motion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -60,6 +60,8 @@ const Index = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingTime, setProcessingTime] = useState(0);
   const [results, setResults] = useState<PredictionResult | null>(null);
+  const [scannedAt, setScannedAt] = useState("");
+  const [exportingReport, setExportingReport] = useState(false);
   const [scanCount, setScanCount] = useState(0);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const activeRequest = useRef<AbortController | null>(null);
@@ -120,6 +122,7 @@ const Index = () => {
       if (!response.ok) throw new Error("Failed to process image");
       const result = parsePrediction(await response.json());
       if (controller.signal.aborted) return;
+      setScannedAt(new Date().toISOString());
       setResults(result);
       toast({
         title: t("toast.complete"),
@@ -155,6 +158,16 @@ const Index = () => {
     }
   };
 
+  const handleExportReport = async () => {
+    if (!results || exportingReport) return;
+    setExportingReport(true);
+    try {
+      const { downloadDetectionReport } = await import("@/lib/detectionReport");
+      await downloadDetectionReport(results, scannedAt, imagePreview || undefined);
+    } catch { toast({ title: t("upgrade.reportError"), variant: "destructive" }); }
+    finally { setExportingReport(false); }
+  };
+
   const handleReset = () => {
     if (activeRequest.current) return;
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
@@ -183,7 +196,7 @@ const Index = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
           >
-            <Card className="glass border-primary/10 hover:border-primary/25 transition-all duration-500 hover:shadow-glow">
+            <Card className="wv-panel min-w-0">
               <CardHeader className="border-b border-border/30 pb-5">
                 <CardTitle className="flex items-center gap-3 text-2xl">
                   <div className="p-2.5 bg-primary/15 rounded-xl border border-primary/20">
@@ -195,7 +208,7 @@ const Index = () => {
                   {t("upload.description")}
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6 p-6 md:p-8">
+              <CardContent className="space-y-5 p-4 sm:p-6">
                 <ImageUpload onImageSelect={handleImageSelect} disabled={isProcessing} />
                 {analysisError && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription role="status">{analysisError}</AlertDescription></Alert>}
                 
@@ -218,7 +231,7 @@ const Index = () => {
                       </div>
                     </div>
                     
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         onClick={handleProcessImage}
                         disabled={isProcessing}
@@ -277,7 +290,7 @@ const Index = () => {
           >
             {/* Detection Results Table */}
             <motion.div variants={itemVariants}>
-              <Card className="glass border-accent/15 hover:border-accent/30 transition-all duration-500">
+              <Card className="wv-panel overflow-hidden">
                 <CardHeader className="border-b border-border/30">
                   <CardTitle className="flex items-center gap-3 text-xl">
                     <div className="p-2.5 bg-accent/15 rounded-xl border border-accent/20">
@@ -288,9 +301,15 @@ const Index = () => {
                   <CardDescription className="text-base">
                     {t("results.detected")} {results.detections.length} {t("results.instances")}
                   </CardDescription>
-                  <Button variant="outline" className="self-start" onClick={() => exportScanCsv(results.detections)}><Download className="w-4 h-4 mr-2"/>{t("upgrade.exportCsv")}</Button>
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
+                    <Button onClick={handleExportReport} disabled={exportingReport} className="h-11 flex-1 sm:flex-none">
+                      {exportingReport ? <Loader2 className="w-4 h-4 mr-2 animate-spin"/> : <FileText className="w-4 h-4 mr-2"/>}{t("upgrade.exportPdf")}
+                    </Button>
+                    <Button variant="outline" className="h-11 flex-1 sm:flex-none" onClick={() => exportScanCsv(results.detections)}><Download className="w-4 h-4 mr-2"/>{t("upgrade.exportCsv")}</Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t("upgrade.pdfNote")}</p>
                 </CardHeader>
-                <CardContent className="p-6 md:p-8">
+                <CardContent className="p-3 sm:p-6">
                   <DetectionTable detections={results.detections} />
                 </CardContent>
               </Card>

@@ -29,3 +29,9 @@
 @media (prefers-reduced-motion: reduce) {
   .wv-home *, .wv-home *::before, .wv-home *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+/* Larger touch targets and explicit data-source controls. */
+.wv-source-tab { min-height: 44px; padding: .5rem .7rem; border-radius: .65rem; color: hsl(var(--muted-foreground)); font-size: .82rem; font-weight: 650; overflow-wrap: anywhere; }
+.wv-source-tab.wv-source-active { background: hsl(var(--card)); color: hsl(var(--primary)); box-shadow: 0 1px 4px hsl(var(--foreground) / .12); }
+.wv-home select:focus-visible, .wv-home input:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.wv-home .wv-result-metric { min-width: 0; border-left: 3px solid hsl(var(--primary) / .55); }
+.wv-home .wv-result-review { border-left-color: hsl(var(--warning)); }
