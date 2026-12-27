@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ImageUpload } from "@/components/ImageUpload";
 import { ResultsDisplay } from "@/components/ResultsDisplay";
 import { DetectionTable } from "@/components/DetectionTable";
-import { FertilizerRecommendations } from "@/components/FertilizerRecommendations";
+import { FieldReviewGuidance } from "@/components/FertilizerRecommendations";
 import { SupportChat } from "@/components/SupportChat";
 import { WhatsAppShare } from "@/components/WhatsAppShare";
 import { NearbyShopLocator } from "@/components/NearbyShopLocator";
@@ -33,23 +33,12 @@ export interface Detection {
   label: string;
   confidence: number;
   bbox?: [number, number, number, number];
-  fertilizer?: string;
-  quantity?: string;
-  frequency?: string;
-}
-
-export interface FertilizerData {
-  name: string;
-  quantity: string;
-  frequency: string;
-  type?: string;
 }
 
 export interface PredictionResult {
   detections: Detection[];
   result_image_url: string;
   original_image_url: string;
-  fertilizers?: FertilizerData[];
 }
 
 const containerVariants = {
@@ -145,7 +134,7 @@ const Index = () => {
         const { error } = await supabase.from("scan_history").insert({
           device_id: getDeviceId(),
           detections: result.detections as any,
-          fertilizers: (result.fertilizers || []) as any,
+          fertilizers: [],
           detection_count: result.detections.length,
           avg_confidence: Math.round(avgConf * 100) / 100,
           result_image_url: result.result_image_url,
@@ -312,12 +301,10 @@ const Index = () => {
               <ResultsDisplay results={results} />
             </motion.div>
             
-            {/* Fertilizer Recommendations */}
-            {results.fertilizers && results.fertilizers.length > 0 && (
-              <motion.div variants={itemVariants}>
-                <FertilizerRecommendations fertilizers={results.fertilizers} />
-              </motion.div>
-            )}
+            {/* Review guidance: never turn a model label into chemical dosing. */}
+            <motion.div variants={itemVariants}>
+              <FieldReviewGuidance detections={results.detections} />
+            </motion.div>
 
             {/* Nearby Shop Locator */}
             <motion.div variants={itemVariants}>

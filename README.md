@@ -1,393 +1,107 @@
-# 🌾 Krishisahayak(Weed Vision AI) — AI-Powered Crop & Weed Management Platform
+# WeedVision AI | KrishiSahayak
 
-**KrishiSahayak** is an AI-powered agricultural assistance platform designed to help farmers identify weeds, receive crop and fertilizer recommendations, monitor market prices, manage farm activities, and access useful agricultural services through a simple and multilingual interface.
+**AI-assisted field observation and farm planning, built for Indian farmers.**
 
-🌐 **Live Demo:** https://weed-vision-ai.vercel.app/
+[**Live demo**](https://weed-vision-ai.vercel.app/) · [Upgrade notes](UPGRADE_NOTES.md) · [Backend setup reference](FLASK_BACKEND_SETUP.md)
 
----
+WeedVision AI is a responsive, multilingual agricultural assistant. Farmers can scan a field photo, review YOLOv11 crop and weed predictions, and use practical farm planning tools without creating an account.
 
-## 📌 Overview
+![Illustrative crop field](public/field-hero.webp)
 
-KrishiSahayak combines modern web technologies with AI-based crop and weed analysis to provide farmers with practical, accessible, and easy-to-use agricultural tools.
+*Illustrative project artwork, not a model prediction or validation sample.*
 
-The platform is designed with a focus on:
+## Features
 
-* 🌱 Weed identification using AI
-* 🌾 Crop and fertilizer recommendations
-* 💰 Market price information
-* 🧮 Farm profit calculation
-* 🏪 Agricultural product store
-* 📍 Nearby agricultural shop locator
-* 📊 Scan history and detection records
-* 💬 Agricultural support chat
-* 🔔 SMS notifications
-* 🗣️ Voice assistance
-* 🌐 English, Hindi, and Marathi language support
-* 📱 Responsive and mobile-friendly interface
+| Module | What it does |
+| --- | --- |
+| Field scanner | Upload JPG, PNG or WEBP images (up to 10 MB) or use the camera; display model labels, confidence and annotated images. |
+| Prediction review | Separates known crop labels, potential weeds and unmapped labels. Flags uncertain predictions for review; exports CSV and shares observation reports. |
+| Scan history | Device-scoped Supabase records and recent scan statistics. |
+| Farm notebook | Crop records, acreage, sowing dates, growth stage, lab-reported soil pH, personal tasks and JSON export. Notebook data stays in the current browser. |
+| Farm tools | Search recently stored mandi price records, calculate farm profit and check current weather plus a three-day forecast. |
+| Farm resources | Official soil testing, agricultural market and government scheme portals. |
+| Agri store and support | Browse agricultural inputs, locate nearby shops and access the support interface. |
+| Accessibility | English, Hindi and Marathi; responsive layout, theme selection and installable PWA support. |
 
----
+## Architecture
 
-## ✨ Key Features
-
-### 🤖 AI Weed Detection
-
-Upload an image of a crop field or plant and analyze it using an AI-powered detection system.
-
-The platform is designed to work with a YOLO-based computer vision model through a backend API.
-
-### 🌱 Fertilizer Recommendations
-
-Provides fertilizer recommendations based on crop-related information and detection results.
-
-### 💰 Market Prices
-
-Displays agricultural market price information to help farmers make better selling decisions.
-
-### 🧮 Farm Profit Calculator
-
-Calculate estimated farm revenue, expenses, profit, and other useful financial information.
-
-### 🏪 Agri Store
-
-Browse agricultural products such as:
-
-* Seeds
-* Fertilizers
-* Pesticides
-* Micronutrients
-* Crop protection products
-
-### 📍 Nearby Shop Locator
-
-Helps users locate agricultural stores and services nearby.
-
-### 📊 Scan History
-
-Users can access previous crop/weed detection records and review their results.
-
-### 💬 Support Chat
-
-Provides an agricultural support interface where users can ask questions and receive assistance.
-
-### 🗣️ Voice Assistant
-
-Voice-based interaction is included to make the platform easier to use.
-
-### 🌐 Multilingual Support
-
-The application supports:
-
-* 🇬🇧 English
-* 🇮🇳 Hindi
-* 🇮🇳 Marathi
-
----
-
-## 🏗️ System Architecture
-
-```text
-                    ┌─────────────────────┐
-                    │        User         │
-                    │   Web / Mobile      │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │   React Frontend    │
-                    │   Vite + TypeScript │
-                    │       Vercel        │
-                    └──────────┬──────────┘
-                               │
-              ┌────────────────┼────────────────┐
-              │                │                │
-              ▼                ▼                ▼
-       ┌─────────────┐  ┌─────────────┐  ┌──────────────┐
-       │  Supabase   │  │  Backend API │  │ External APIs│
-       │ Auth + DB   │  │ Flask + YOLO │  │ / Services   │
-       └─────────────┘  └──────┬──────┘  └──────────────┘
-                               │
-                               ▼
-                       ┌──────────────┐
-                       │ YOLO Model   │
-                       │ Weed         │
-                       │ Detection    │
-                       └──────────────┘
+```mermaid
+flowchart TD
+    A["Farmer · web / mobile"] --> B["React + TypeScript frontend · Vercel"]
+    B -->|Field image| C["Flask inference API · Hugging Face Spaces"]
+    C --> D["YOLOv11 object detection"]
+    D -->|Labels, confidence, annotated image| B
+    B -->|Signed device identity| E["Supabase · scan history / farm data / edge functions"]
+    B --> F["Browser-local crop notebook"]
+    B --> G["Open-Meteo weather"]
+    B --> H["Agri store / official portals"]
 ```
 
----
+The public repository contains the web application, database integration files and setup documentation. The model service is deployed separately. Model weights and training datasets are not distributed in this repository.
 
-## 🛠️ Technology Stack
+## Technology stack
 
-### Frontend
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui, i18next
+- **AI inference:** YOLOv11, Python, Flask REST API
+- **Data and services:** Supabase PostgreSQL, edge functions, signed device identity, Open-Meteo and Shopify integration
+- **Hosting:** Vercel for the frontend; Hugging Face Spaces for the current inference endpoint
 
-* React
-* TypeScript
-* Vite
-* Tailwind CSS
-* shadcn/ui
-* React Hooks
-
-### Backend
-
-* Python
-* Flask
-* YOLO
-* REST API
-
-### Database & Services
-
-* Supabase
-* Supabase Authentication
-* Supabase Database
-* Supabase Edge Functions
-
-### Deployment
-
-* Vercel — Frontend
-* Render — Backend API
-* Supabase — Database & backend services
-
----
-
-## 📂 Project Structure
-
-```text
-KrishiSayak/
-│
-├── public/
-│   ├── favicon.png
-│   ├── robots.txt
-│   └── ...
-│
-├── src/
-│   ├── assets/
-│   │   └── store/
-│   │
-│   ├── components/
-│   │   ├── AgriStore.tsx
-│   │   ├── ImageUpload.tsx
-│   │   ├── DetectionTable.tsx
-│   │   ├── FertilizerRecommendations.tsx
-│   │   ├── MarketPrices.tsx
-│   │   ├── FarmProfitCalculator.tsx
-│   │   ├── NearbyShopLocator.tsx
-│   │   ├── SupportChat.tsx
-│   │   └── ...
-│   │
-│   ├── integrations/
-│   │   └── supabase/
-│   │
-│   ├── pages/
-│   │   ├── Index.tsx
-│   │   ├── Admin.tsx
-│   │   └── NotFound.tsx
-│   │
-│   ├── hooks/
-│   ├── i18n/
-│   ├── lib/
-│   ├── stores/
-│   ├── App.tsx
-│   └── main.tsx
-│
-├── supabase/
-│   ├── functions/
-│   └── migrations/
-│
-├── package.json
-├── package-lock.json
-├── vite.config.ts
-├── tailwind.config.ts
-├── tsconfig.json
-├── .gitignore
-└── README.md
-```
-
----
-
-## 🚀 Getting Started
+## Getting started
 
 ### Prerequisites
 
-Make sure you have installed:
-
-* Node.js
-* npm
-* Git
-
-### 1. Clone the Repository
+Node.js 24+, npm and Git.
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/KrishiSayak.git
-cd KrishiSayak
+git clone https://github.com/RohitMali1314/Weed_Vision_AI.git
+cd Weed_Vision_AI
+npm ci
+cp .env.example .env.local
 ```
 
-### 2. Install Dependencies
+Set the two variables in `.env.local` with your own Supabase project URL and **public publishable key**. Never put service-role keys, passwords or secret API tokens in frontend environment files.
 
-```bash
-npm install
-```
-
-### 3. Configure Environment Variables
-
-Create a `.env` file in the project root.
-
-```env
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-> Never commit your `.env` file or private API keys to GitHub.
-
-### 4. Start Development Server
+The Supabase database and edge functions must be configured for device-scoped features. See the existing project integration and migrations. The deployed inference endpoint is configured in the frontend; review the backend setup documentation before hosting your own model.
 
 ```bash
 npm run dev
 ```
 
-The application will be available at:
+Open the local URL printed by Vite.
 
-```text
-http://localhost:5173
+## Testing and verification
+
+```bash
+node --test tests/*.test.mjs
+npx tsc --noEmit -p tsconfig.app.json
+npm run build
 ```
 
----
+The latest upgrade passed 11 automated tests, a TypeScript and production build check, and mocked desktop/mobile workflow tests. The deployed scanner was also verified with a real authorized field image: upload, inference, confidence display, annotated image and scan-history persistence worked end to end. This is a functional verification, not a measurement of overall model accuracy.
 
-## 🤖 AI Backend Setup
+## Model and data limitations
 
-The AI weed detection system uses a Python Flask backend with a YOLO model.
+- AI labels are predictions, not confirmed plant identifications. The review rule uses a 75% interface threshold and unmapped labels; it is not a calibrated accuracy threshold.
+- The crop/weed display currently maps documented labels only; unfamiliar labels are marked unclassified.
+- A photo does not establish nutrient deficiency, safe chemical treatment or spray frequency. Verify the crop and species with a qualified agricultural expert.
+- Weather forecasts are estimates; stored mandi prices may not represent current actual market offers. Confirm both before making field or trading decisions. Check Open-Meteo licensing before commercial usage.
+- Farm notebook records are browser-local, and device-scoped scan history is not a cross-device account.
 
-The frontend communicates with the backend through an API endpoint.
-
-Example architecture:
-
-```text
-React
-   │
-   │ Image Upload
-   ▼
-Flask API
-   │
-   ▼
-YOLO Model
-   │
-   ▼
-Detection Result
-   │
-   ▼
-React UI
-```
-
-Backend deployment documentation is available in:
+## Project structure
 
 ```text
-FLASK_BACKEND_SETUP.md
+public/                      Static assets and PWA icons
+src/components/              Scanner, notebook, weather, store and activity
+src/pages/                   Routes and field-analysis workflow
+src/lib/                     Prediction parsing, review rules and data helpers
+src/i18n/                    English, Hindi and Marathi translations
+src/integrations/supabase/   Database client and types
+supabase/                    Edge functions and migrations
+tests/                       Regression tests
 ```
 
----
+## Project team
 
-## ☁️ Deployment
+Rohit Mali · Sakshi Padalkar · Shivam Narevekar
 
-### Frontend
-
-The frontend is deployed using Vercel.
-
-Live application:
-
-https://weed-vision-ai.vercel.app/
-
-### Backend
-
-The Flask AI backend can be deployed separately using a service such as Render.
-
-The production frontend should communicate with the deployed backend URL instead of a local development URL such as:
-
-```text
-http://localhost:5000
-```
-
----
-
-## 🔐 Security
-
-The project follows basic security practices including:
-
-* Environment variables for configuration
-* `.env` excluded from Git
-* Supabase authentication
-* Backend API separation
-* Server-side handling of private credentials
-* CORS configuration for production deployment
-
-**Important:** Never upload private API keys, service-role keys, passwords, or other secrets to GitHub.
-
----
-
-## 🌍 Supported Languages
-
-| Language | Support |
-| -------- | ------- |
-| English  | ✅       |
-| Hindi    | ✅       |
-| Marathi  | ✅       |
-
----
-
-## 📱 Responsive Design
-
-KrishiSayak is designed to work across:
-
-* 💻 Desktop
-* 📱 Mobile
-* 📟 Tablet
-
-The interface is optimized for simple navigation and accessibility.
-
----
-
-## 🎯 Project Goals
-
-The primary goal of KrishiSayak is to make agricultural technology more accessible by bringing multiple useful tools into one platform.
-
-The project aims to help farmers:
-
-1. Identify weeds using AI.
-2. Understand crop-related problems.
-3. Select suitable agricultural inputs.
-4. Access market information.
-5. Estimate farming profitability.
-6. Find nearby agricultural stores.
-7. Maintain detection history.
-8. Get agricultural assistance in regional languages.
-
----
-
-## 🔮 Future Improvements
-
-Potential future enhancements include:
-
-* 📸 Improved weed and disease detection accuracy
-* 🌦️ Weather-based recommendations
-* 🛰️ Satellite-based crop monitoring
-* 📈 Advanced farm analytics
-* 🔔 Real-time agricultural alerts
-* 🧠 More crop and weed classes
-* 🗣️ Improved regional-language voice interaction
-* 📲 Progressive Web App improvements
-* 👨‍🌾 Personalized farmer dashboards
-
----
-
-## 👨‍💻 Project
-
-**KrishiSayak**
-AI-powered agricultural assistance platform.
-
-Built using **React, TypeScript, Vite, Supabase, Flask, and YOLO**.
-
----
-
-## 📄 License
-
-This project is intended for educational, development, and demonstration purposes.
-
-Add an appropriate open-source license before distributing the project for external use.
+This repository showcases the project for educational and portfolio purposes. No open-source license is asserted; check the project owners' permission before redistribution.

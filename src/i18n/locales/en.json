@@ -26,15 +26,15 @@
   "results": {
     "title": "Field Analysis Results",
     "detected": "Detected",
-    "instances": "weed instances in your crop field",
+    "instances": "plant predictions in your crop field",
     "readyTitle": "Ready for Field Analysis",
     "readyDescription": "Upload your crop field image to detect weeds and protect your harvest with AI precision",
     "cropProtection": "Crop Protection",
     "precisionDetection": "Precision Detection",
     "originalImage": "Original Field Image",
-    "detectionResults": "Weed Detection Results",
+    "detectionResults": "Model Detection Results",
     "analysisResults": "Analysis Results",
-    "analysisDescription": "Processed image with detected weeds and bounding boxes",
+    "analysisDescription": "Processed image with model labels and bounding boxes",
     "totalDetections": "Total Detections",
     "avgConfidence": "Avg. Confidence",
     "downloadProcessed": "Download Processed Image",
@@ -297,7 +297,7 @@
     "stepOneDescription": "Use natural light and include leaves and soil. Avoid blurry photos.",
     "stepTwo": "Run the AI analysis",
     "stepTwoDescription": "Upload a JPG, PNG or WEBP image, then select Analyze.",
-    "stepThree": "Review detected weeds",
+    "stepThree": "Review crop and weed predictions",
     "stepThreeDescription": "See detected labels, confidence scores and the annotated photo.",
     "modelCaution": "AI predictions can be incorrect. Verify the weed identification before acting; consult a qualified agricultural expert for treatment.",
     "scanTitle": "Field scanner",
@@ -425,5 +425,37 @@
     "enamDesc": "Explore the national agricultural market portal.",
     "agmarknet": "AGMARKNET",
     "agmarknetDesc": "Check government market-price information."
+  },
+  "review": {
+    "count": {
+      "crop": "Crop predictions",
+      "weed": "Potential weeds",
+      "unclassified": "Unclassified",
+      "review": "Needs review"
+    },
+    "kind": {
+      "crop": "Crop",
+      "weed": "Potential weed",
+      "unclassified": "Unclassified"
+    },
+    "category": "Prediction category",
+    "threshold": "Review flags use a UI threshold of {{threshold}}%, or an unmapped label. This is not a validated accuracy threshold. Counts are predictions, not confirmed plants.",
+    "noDetections": "No plant detections were returned. This does not confirm a weed-free field.",
+    "needsReview": "Needs review",
+    "guidanceTitle": "Field review guidance",
+    "guidanceDescription": "Use the model as an observation aid, not a treatment prescription.",
+    "reviewTitle": "Verify uncertain detections",
+    "reviewText": "{{count}} predictions require review. Inspect the plant and take a close, clear photo before acting.",
+    "nutritionTitle": "Crop nutrition – fertilizer review",
+    "nutritionText": "A crop label does not establish nutrient deficiency. Use a soil test and crop-stage advice from a qualified agricultural expert.",
+    "weedTitle": "Weed management – herbicide review",
+    "weedText": "Confirm the weed species and crop before discussing appropriate control options with a qualified agricultural expert.",
+    "noPrescription": "No fertilizer dose, herbicide, application frequency or buying recommendation is generated from this photo. Do not apply chemicals based on a model prediction alone.",
+    "shareTitle": "WeedVision AI – crop and weed predictions (unverified)",
+    "shareButton": "Share on WhatsApp",
+    "sprayDescription": "Record work already carried out and choose your own follow-up inspection date. This is a record, not a spray schedule recommendation.",
+    "legacySprayNote": "Earlier records may contain auto-calculated dates. Treat these as inspection reminders only; verify or edit them before use.",
+    "invalidReviewDate": "The follow-up date cannot be earlier than the recorded spray date.",
+    "followUpDate": "Follow-up inspection date"
   }
 }
