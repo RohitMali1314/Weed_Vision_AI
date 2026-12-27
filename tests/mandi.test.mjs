@@ -23,7 +23,9 @@ test("provider request and normalization with mock key/fetch; no key in response
   globalThis.fetch=async url => {
     assert.equal(url.origin,"https://api.data.gov.in");
     assert.equal(url.searchParams.get("api-key"),"test-only-secret");
-    assert.equal(url.searchParams.get("filters[state]"),"Maharashtra");
+    assert.equal(url.searchParams.get("filters[state.keyword]"),"Maharashtra");
+    assert.equal(url.searchParams.get("offset"),"0");
+    assert.equal(url.searchParams.has("sort[arrival_date]"),false);
     return Response.json({records:[good,{...good,state:"Goa"},{...good,modal_price:"bad"}]});
   };
   try {

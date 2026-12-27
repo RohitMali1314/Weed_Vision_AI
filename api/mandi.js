@@ -30,7 +30,7 @@ export async function GET(request) {
   try {
     const url = new URL(RESOURCE);
     url.search = new URLSearchParams({ "api-key": key, format: "json", limit: String(LIMIT),
-      "filters[state]": state, "sort[arrival_date]": "desc" }).toString();
+      "filters[state.keyword]": state, offset: "0" }).toString();
     const response = await fetch(url, { signal: AbortSignal.timeout(9000), redirect: "error" });
     if (!response.ok) throw new Error("Provider returned non-success");
     const data = await response.json();
