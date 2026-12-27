@@ -1,260 +1,48 @@
-import { useState, useRef, useEffect } from "react";
-import { MessageCircle, X, Send, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { useToast } from "@/hooks/use-toast";
+import { useState,useEffect,useRef } from "react";
+import { Send,Loader2,Mic,MicOff,Volume2,VolumeX,Sprout,MessageCircle,RefreshCw } from "lucide-react";
+import { Button } from "./ui/button";
+import { Textarea } from "./ui/textarea";
 import { useTranslation } from "react-i18next";
-
-interface Message {
-  role: "user" | "assistant";
-  content: string;
+import { PageHeading } from "./FarmWorkspace";
+type Message={role:"user"|"assistant";content:string};
+export function SupportChat(){
+ const {t,i18n}=useTranslation();
+ const [messages,setMessages]=useState<Message[]>([]),[input,setInput]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[listening,setListening]=useState(false),[speaking,setSpeaking]=useState(false);
+ const request=useRef<AbortController|null>(null),recognition=useRef<any>(null),scroll=useRef<HTMLDivElement>(null);
+ const lang=(i18n.resolvedLanguage||"en").split("-")[0];
+ const speechLang=({en:"en-IN",hi:"hi-IN",mr:"mr-IN"} as Record<string,string>)[lang]||"en-IN";
+ const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
+ useEffect(()=>{scroll.current?.scrollTo({top:scroll.current.scrollHeight,behavior:"auto"})},[messages,busy]);
+ useEffect(()=>()=>{request.current?.abort();recognition.current?.abort();window.speechSynthesis?.cancel()},[]);
+ useEffect(()=>{recognition.current?.abort();window.speechSynthesis?.cancel();setListening(false);setSpeaking(false)},[speechLang]);
+ const listen=()=>{
+   if(listening){recognition.current?.stop();return;}
+   if(!Speech){setError("v2.voiceUnavailable");return;}
+   setError("");try{const rec=new Speech();recognition.current=rec;rec.lang=speechLang;rec.continuous=false;rec.interimResults=true;rec.onstart=()=>setListening(true);rec.onend=()=>setListening(false);rec.onerror=()=>{setListening(false);setError("v2.voiceError")};rec.onresult=(e:any)=>{setInput(Array.from(e.results as ArrayLike<any>).map((x:any)=>x[0].transcript).join(" ").slice(0,1000))};rec.start();}catch{setError("v2.voiceError");}
+ };
+ const speak=(value:string)=>{if(!window.speechSynthesis){setError("v2.voiceUnavailable");return;}window.speechSynthesis.cancel();if(speaking){setSpeaking(false);return;}const u=new SpeechSynthesisUtterance(value);u.lang=speechLang;u.rate=.9;const voice=window.speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(lang));if(voice)u.voice=voice;u.onend=()=>setSpeaking(false);u.onerror=()=>setSpeaking(false);setSpeaking(true);window.speechSynthesis.speak(u);};
+ async function send(text:string){
+   const question=text.trim().slice(0,1000);if(!question||request.current)return;
+   recognition.current?.stop();setError("");setInput("");setBusy(true);
+   const prior=[...messages.filter(m=>m.content),{role:"user" as const,content:question}];
+   setMessages(prior);const controller=new AbortController();request.current=controller;const timeout=setTimeout(()=>controller.abort(),45000);
+   try{
+     const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:prior.slice(-10).map(m=>({...m,content:m.content.slice(0,4000)})),language:lang}),signal:controller.signal});
+     if(!response.ok||!response.body)throw Error("unavailable");
+     const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",answer="";
+     const line=(s:string)=>{if(!s.startsWith("data:"))return;const v=s.slice(5).trim();if(v==="[DONE]")return;try{const delta=JSON.parse(v).choices?.[0]?.delta?.content;if(typeof delta==="string"){answer+=delta;setMessages([...prior,{role:"assistant",content:answer}]);}}catch{}};
+     while(true){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split("\n");buffer=lines.pop()||"";lines.forEach(line);if(answer.length>12000){await reader.cancel();break;}}
+     buffer+=decoder.decode();if(buffer.trim())line(buffer);if(!answer.trim())throw Error("empty");
+   }catch{if(!controller.signal.aborted||request.current===controller)setError("v2.chatUnavailable");}
+   finally{clearTimeout(timeout);if(request.current===controller)request.current=null;setBusy(false);}
+ }
+ return <><PageHeading title={t("v2.assistant")} description={t("v2.assistantDesc")} action={<Button variant="outline" onClick={()=>{request.current?.abort();setMessages([]);setInput("");setError("");window.speechSynthesis?.cancel();setSpeaking(false)}} disabled={busy}><RefreshCw size={15} className="mr-2"/>{t("v2.newChat")}</Button>}/>
+ <div className="grid xl:grid-cols-[1fr_300px] gap-4 items-start">
+ <section className="wv-panel overflow-hidden flex flex-col"><div className="flex items-center gap-3 p-4 border-b"><span className="wv-icon-tile"><Sprout size={23}/></span><div><h2 className="font-bold">{t("v2.assistant")}</h2><p className="text-xs text-muted-foreground">{t("v2.voiceNote")}</p></div></div>
+ <div ref={scroll} className="min-h-[290px] max-h-[52vh] overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
+ {messages.length===0?<div className="wv2-empty"><MessageCircle size={34}/><h3>{t("v2.askAnything")}</h3><div className="grid sm:grid-cols-2 gap-2 w-full mt-2">{["chat.preQuestion1","chat.preQuestion2","chat.preQuestion3","chat.preQuestion4"].map(k=><Button key={k} variant="outline" className="whitespace-normal h-auto text-left justify-start py-3" onClick={()=>setInput(t(k))}>{t(k)}</Button>)}</div></div>:messages.map((m,i)=><div key={i} className={"flex "+(m.role==="user"?"justify-end":"justify-start")}><div className={"max-w-[92%] sm:max-w-[88%] rounded-xl p-3 text-sm whitespace-pre-wrap break-words "+(m.role==="user"?"bg-primary text-primary-foreground":"bg-secondary")}>{m.content}{m.role==="assistant"&&m.content&&!busy&&<Button variant="ghost" size="sm" className="mt-2 flex" onClick={()=>speak(m.content)}>{speaking?<VolumeX size={16}/>:<Volume2 size={16}/>}<span className="ml-2">{t(speaking?"v2.stopSpeaking":"v2.listen")}</span></Button>}</div></div>)}
+ {busy&&<p role="status" className="flex gap-2 items-center text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin"/>{t("v2.thinking")}</p>}
+ </div>
+ <form className="p-4 border-t" onSubmit={e=>{e.preventDefault();send(input)}}>{error&&<p role="alert" className="text-xs text-destructive mb-3">{t(error)}</p>}<Textarea aria-label={t("chat.placeholder")} placeholder={t("chat.placeholder")} rows={3} maxLength={1000} value={input} onChange={e=>setInput(e.target.value)} disabled={busy}/><div className="flex items-center justify-between gap-3 mt-3"><Button type="button" variant={listening?"default":"outline"} disabled={busy||!Speech} onClick={listen}>{listening?<MicOff size={17}/>:<Mic size={17}/>}<span className="ml-2">{t(listening?"v2.stopMic":"v2.mic")}</span></Button><Button disabled={busy||!input.trim()} type="submit"><Send size={16} className="mr-2"/>{t("v2.send")}</Button></div>{!Speech&&<p className="text-xs text-muted-foreground mt-2">{t("v2.voiceUnavailable")}</p>}</form>
+ </section><aside className="wv-panel p-5 space-y-3"><h2 className="font-bold">{t("v2.assistantHelp")}</h2><p className="text-sm text-muted-foreground">{t("v2.aiCaution")}</p><p className="text-xs text-muted-foreground">{t("v2.chatPrivacy")}</p><div className="border-t pt-3 space-y-2">{["scan","weather","market","schemes"].map(id=><a className="wv2-inline-link block" key={id} href={"#"+id}>{t("v2."+id)} →</a>)}</div></aside></div></>
 }
-
-export const SupportChat = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [showPreQuestions, setShowPreQuestions] = useState(true);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
-  const { t, i18n } = useTranslation();
-
-  const preQuestions = [
-    t("chat.preQuestion1"),
-    t("chat.preQuestion2"),
-    t("chat.preQuestion3"),
-    t("chat.preQuestion4")
-  ];
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  // Reset pre-questions when language changes and chat is empty
-  useEffect(() => {
-    if (messages.length === 0) {
-      setShowPreQuestions(true);
-    }
-  }, [i18n.language, messages.length]);
-
-  const handleSendMessage = async (messageText: string) => {
-    if (!messageText.trim() || isLoading) return;
-
-    setShowPreQuestions(false);
-    const userMessage: Message = { role: "user", content: messageText };
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-    setIsLoading(true);
-
-    try {
-      const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/support-chat`;
-      
-      const response = await fetch(CHAT_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({ 
-          messages: [...messages, userMessage],
-          language: i18n.language 
-        }),
-      });
-
-      if (!response.ok || !response.body) {
-        const error = await response.json().catch(() => ({ error: "Failed to get response" }));
-        throw new Error(error.error || "Failed to get response");
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let assistantContent = "";
-      let textBuffer = "";
-      let streamDone = false;
-
-      // Add placeholder assistant message
-      setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
-
-      while (!streamDone) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        textBuffer += decoder.decode(value, { stream: true });
-
-        let newlineIndex: number;
-        while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
-          let line = textBuffer.slice(0, newlineIndex);
-          textBuffer = textBuffer.slice(newlineIndex + 1);
-
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (line.startsWith(":") || line.trim() === "") continue;
-          if (!line.startsWith("data: ")) continue;
-
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === "[DONE]") {
-            streamDone = true;
-            break;
-          }
-
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const content = parsed.choices?.[0]?.delta?.content as string | undefined;
-            if (content) {
-              assistantContent += content;
-              setMessages((prev) => {
-                const newMessages = [...prev];
-                newMessages[newMessages.length - 1] = {
-                  role: "assistant",
-                  content: assistantContent,
-                };
-                return newMessages;
-              });
-            }
-          } catch {
-            textBuffer = line + "\n" + textBuffer;
-            break;
-          }
-        }
-      }
-
-      // Final flush
-      if (textBuffer.trim()) {
-        for (let raw of textBuffer.split("\n")) {
-          if (!raw || raw.startsWith(":") || raw.trim() === "") continue;
-          if (!raw.startsWith("data: ")) continue;
-          const jsonStr = raw.slice(6).trim();
-          if (jsonStr === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const content = parsed.choices?.[0]?.delta?.content as string | undefined;
-            if (content) {
-              assistantContent += content;
-              setMessages((prev) => {
-                const newMessages = [...prev];
-                newMessages[newMessages.length - 1] = {
-                  role: "assistant",
-                  content: assistantContent,
-                };
-                return newMessages;
-              });
-            }
-          } catch {}
-        }
-      }
-    } catch (error) {
-      console.error("Chat error:", error);
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to send message",
-        variant: "destructive",
-      });
-      // Remove the placeholder message on error
-      setMessages((prev) => prev.slice(0, -1));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  if (!isOpen) {
-    return (
-      <Button
-        onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 rounded-full w-14 h-14 shadow-strong bg-primary hover:bg-primary/90 z-50"
-        size="icon"
-      >
-        <MessageCircle className="h-6 w-6" />
-      </Button>
-    );
-  }
-
-  return (
-    <Card className="fixed bottom-6 right-6 w-96 h-[500px] flex flex-col shadow-strong border-2 border-primary/20 z-50">
-      <div className="flex items-center justify-between p-4 border-b bg-gradient-primary text-primary-foreground">
-        <div className="flex items-center gap-2">
-          <MessageCircle className="h-5 w-5" />
-          <h3 className="font-semibold">{t("chat.title")}</h3>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setIsOpen(false)}
-          className="hover:bg-white/20"
-        >
-          <X className="h-4 w-4" />
-        </Button>
-      </div>
-
-      <ScrollArea className="flex-1 p-4" ref={scrollRef}>
-        <div className="space-y-4">
-          {showPreQuestions && messages.length === 0 && (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground text-center mb-4">
-                {t("chat.preQuestionsTitle")}
-              </p>
-              {preQuestions.map((question, index) => (
-                <Button
-                  key={index}
-                  variant="outline"
-                  className="w-full text-left justify-start h-auto py-3 px-4 hover:bg-accent"
-                  onClick={() => handleSendMessage(question)}
-                  disabled={isLoading}
-                >
-                  <span className="text-sm">{question}</span>
-                </Button>
-              ))}
-            </div>
-          )}
-          {messages.map((message, index) => (
-            <div
-              key={index}
-              className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
-            >
-              <div
-                className={`max-w-[80%] rounded-lg p-3 ${
-                  message.role === "user"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground"
-                }`}
-              >
-                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-              </div>
-            </div>
-          ))}
-          {isLoading && messages[messages.length - 1]?.content === "" && (
-            <div className="flex justify-start">
-              <div className="bg-muted rounded-lg p-3">
-                <Loader2 className="h-4 w-4 animate-spin" />
-              </div>
-            </div>
-          )}
-        </div>
-      </ScrollArea>
-
-      <div className="p-4 border-t">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSendMessage(input);
-          }}
-          className="flex gap-2"
-        >
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={t("chat.placeholder")}
-            disabled={isLoading}
-            className="flex-1"
-          />
-          <Button type="submit" disabled={isLoading || !input.trim()} size="icon">
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </Button>
-        </form>
-      </div>
-    </Card>
-  );
-};

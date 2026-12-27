@@ -56,3 +56,12 @@ The home page now requests HTML from the network on online navigation; the servi
 
 ## Official provider API contract
 Authenticated provider console verified the live resource with JSON, limit and the documented `filters[state.keyword]` parameter. Records use `arrival_date` in DD/MM/YYYY and numeric min/max/modal prices. The gateway uses the documented filter and offset parameters, then sorts returned records locally by reporting date. No credential or provider request URL is stored in the repository.
+
+## WeedVision AI 2.0
+- Reorganized farmer experience into a responsive app workspace with a persistent desktop sidebar and mobile bottom navigation. Existing hash links remain compatible.
+- Added crop lifecycle/calendar views using the existing versioned local notebook, and a separate local lab-measured soil test dashboard with export. No farmer login or database migration required.
+- Added searchable recent agricultural headlines via a cached, bounded RSS proxy; publisher/date/source shown, with explicit unavailable and cached states. Scheme explorer opens official portals and does not decide eligibility.
+- Voice-enabled English/Hindi/Marathi chat uses the configured support service via a validated server proxy. Voice depends on browser support and permission; text works as the fallback. No automated chemical dosing or eligibility decisions.
+- Farm analytics compare recorded crop income/expense and identify known weed labels only. Ledger totals are scoped to the latest 50 loaded records.
+- Existing YOLO inference and reports, AGMARKNET integration, device-scoped Supabase history, weather, store, and PWA shell are retained.
+- New tests cover calendar, soil validation, RSS filtering and assistant payload validation. No private keys were added; live AI availability depends on its configured provider.

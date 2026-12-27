@@ -32,6 +32,7 @@ export function FarmNotebook() {
     if (!initial.readable) { setError("notebook.readError"); return false; }
     try {
       localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event("wv-notebook-change"));
       setNotebook(next); setError(""); setNotice("notebook.saved"); return true;
     } catch { setError("notebook.storageError"); return false; }
   }
