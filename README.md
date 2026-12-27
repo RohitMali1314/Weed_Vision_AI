@@ -15,10 +15,10 @@ WeedVision AI is a responsive, multilingual agricultural assistant. Farmers can 
 | Module | What it does |
 | --- | --- |
 | Field scanner | Upload JPG, PNG or WEBP images (up to 10 MB) or use the camera; display model labels, confidence and annotated images. |
-| Prediction review | Separates known crop labels, potential weeds and unmapped labels. Flags uncertain predictions for review; exports CSV and shares observation reports. |
+| Prediction review | Separates known crop labels, potential weeds and unmapped labels. Flags uncertain predictions for review; exports PDF/CSV and shares observation reports. |
 | Scan history | Device-scoped Supabase records and recent scan statistics. |
 | Farm notebook | Crop records, acreage, sowing dates, growth stage, lab-reported soil pH, personal tasks and JSON export. Notebook data stays in the current browser. |
-| Farm tools | Search recently stored mandi price records, calculate farm profit and check current weather plus a three-day forecast. |
+| Farm tools | Search official daily AGMARKNET records (requires configured API access), view separately labelled unverified stored records, calculate farm profit and check weather. |
 | Farm resources | Official soil testing, agricultural market and government scheme portals. |
 | Agri store and support | Browse agricultural inputs, locate nearby shops and access the support interface. |
 | Accessibility | English, Hindi and Marathi; responsive layout, theme selection and installable PWA support. |
@@ -34,6 +34,7 @@ flowchart TD
     B -->|Signed device identity| E["Supabase · scan history / farm data / edge functions"]
     B --> F["Browser-local crop notebook"]
     B --> G["Open-Meteo weather"]
+    B --> I["Vercel /api/mandi · AGMARKNET"]
     B --> H["Agri store / official portals"]
 ```
 
@@ -105,3 +106,7 @@ tests/                       Regression tests
 Rohit Mali · Sakshi Padalkar · Shivam Narevekar
 
 This repository showcases the project for educational and portfolio purposes. No open-source license is asserted; check the project owners' permission before redistribution.
+
+## Official mandi data setup
+
+Set the server-only Vercel environment variable `DATA_GOV_IN_API_KEY` using your authorized data.gov.in API key, then redeploy. The feed will show unavailable until the provider returns valid records. Do not commit this value or add a VITE_ prefix. See [upgrade notes](UPGRADE_NOTES.md).
