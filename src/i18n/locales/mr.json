@@ -367,7 +367,9 @@
     "mandiLimit": "स्रोताच्या कमाल 200 नोंदी",
     "modalPrice": "मोडल भाव",
     "minimumPrice": "किमान",
-    "maximumPrice": "कमाल"
+    "maximumPrice": "कमाल",
+    "marketWeatherAction": "बाजारभाव आणि हवामान",
+    "reportFeature": "स्कॅननंतर PDF अहवाल"
   },
   "history": {
     "title": "स्कॅन इतिहास",

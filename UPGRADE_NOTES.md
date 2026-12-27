@@ -50,3 +50,6 @@ Run all unit tests with `node --test tests/*.test.mjs`.
 - /api/mandi uses the official [Daily Mandi Prices API](https://www.data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070). Create an authorized data.gov.in account/API key and add DATA_GOV_IN_API_KEY in Vercel Project Settings → Environment Variables for Production and Preview. Redeploy after adding it. Never use a VITE_ prefix or commit the key. Provider access may need approval.
 - No key, failed provider requests, and empty results are clearly distinguished. Only validated records from the selected state are displayed, up to 200 per request, with arrival dates; not a complete or real-time market feed. Legacy stored data is expressly unverified. State selection defaults to Maharashtra. Local development without Vercel's function runtime will not access the feed.
 - npm run build, TypeScript, and node --test tests/*.test.mjs verify the implementation; provider tests use fixtures, not real quotes.
+
+## Release freshness
+The home page now requests HTML from the network on online navigation; the service worker retains the precached app shell as an offline fallback. Existing users may need one refresh to activate the new worker. Do not clear site storage: local crop/task notes are browser-local. Home actions highlight PDF reports and mandi/weather.

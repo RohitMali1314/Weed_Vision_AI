@@ -367,7 +367,9 @@
     "mandiLimit": "Up to 200 source records",
     "modalPrice": "Modal price",
     "minimumPrice": "Min",
-    "maximumPrice": "Max"
+    "maximumPrice": "Max",
+    "marketWeatherAction": "Mandi Bhav & weather",
+    "reportFeature": "PDF reports after scanning"
   },
   "history": {
     "title": "Scan history",

@@ -367,7 +367,9 @@
     "mandiLimit": "अधिकतम 200 स्रोत रिकॉर्ड",
     "modalPrice": "मोडल भाव",
     "minimumPrice": "न्यूनतम",
-    "maximumPrice": "अधिकतम"
+    "maximumPrice": "अधिकतम",
+    "marketWeatherAction": "मंडी भाव और मौसम",
+    "reportFeature": "स्कैन के बाद PDF रिपोर्ट"
   },
   "history": {
     "title": "स्कैन इतिहास",
