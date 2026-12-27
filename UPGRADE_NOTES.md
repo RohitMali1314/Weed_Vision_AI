@@ -65,3 +65,5 @@ Authenticated provider console verified the live resource with JSON, limit and t
 - Farm analytics compare recorded crop income/expense and identify known weed labels only. Ledger totals are scoped to the latest 50 loaded records.
 - Existing YOLO inference and reports, AGMARKNET integration, device-scoped Supabase history, weather, store, and PWA shell are retained.
 - New tests cover calendar, soil validation, RSS filtering and assistant payload validation. No private keys were added; live AI availability depends on its configured provider.
+
+- If the configured AI service returns an error, the assistant displays visibly labeled built-in app help (not generated AI) in English, Hindi or Marathi. No paid gateway was enabled. RSS filters titles for agricultural relevance before displaying them.
