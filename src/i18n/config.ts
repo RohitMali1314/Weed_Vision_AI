@@ -20,4 +20,7 @@ i18n
     },
   });
 
+i18n.on('languageChanged', lang => { document.documentElement.lang = lang; });
+document.documentElement.lang = i18n.resolvedLanguage || 'en';
+
 export default i18n;

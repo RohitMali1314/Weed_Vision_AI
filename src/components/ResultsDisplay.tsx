@@ -16,6 +16,7 @@ export const ResultsDisplay = ({ results }: ResultsDisplayProps) => {
   const handleDownload = async () => {
     try {
       const response = await fetch(results.result_image_url);
+      if (!response.ok) throw new Error("Image download failed");
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       
@@ -61,8 +62,8 @@ export const ResultsDisplay = ({ results }: ResultsDisplayProps) => {
             <div className="relative group rounded-xl overflow-hidden">
               <img
                 src={results.original_image_url}
-                alt="Original"
-                className="w-full h-52 object-cover rounded-xl border border-border/50 group-hover:scale-[1.02] transition-transform duration-500"
+                alt={t("results.originalImage")}
+                className="w-full h-64 object-contain bg-secondary rounded-xl border border-border/50 group-hover:scale-[1.02] transition-transform duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl"></div>
             </div>
@@ -73,8 +74,8 @@ export const ResultsDisplay = ({ results }: ResultsDisplayProps) => {
             <div className="relative group rounded-xl overflow-hidden">
               <img
                 src={results.result_image_url}
-                alt="Processed"
-                className="w-full h-52 object-cover rounded-xl border border-accent/30 group-hover:scale-[1.02] transition-transform duration-500"
+                alt={t("results.detectionResults")}
+                className="w-full h-64 object-contain bg-secondary rounded-xl border border-accent/30 group-hover:scale-[1.02] transition-transform duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl"></div>
             </div>

@@ -32,22 +32,22 @@ export const BackendStatus = () => {
   const config: Record<Status, { icon: React.ReactNode; label: string; className: string }> = {
     checking: {
       icon: <Loader2 className="h-3 w-3 animate-spin" />,
-      label: "Checking...",
+      label: t("upgrade.backendChecking"),
       className: "text-muted-foreground border-border bg-secondary/50",
     },
     online: {
       icon: <Wifi className="h-3 w-3" />,
-      label: "Backend Online",
+      label: t("upgrade.backendOnline"),
       className: "text-primary border-primary/30 bg-primary/10",
     },
     starting: {
       icon: <Loader2 className="h-3 w-3 animate-spin" />,
-      label: "Backend Starting...",
+      label: t("upgrade.backendStarting"),
       className: "text-warning border-warning/30 bg-warning/10",
     },
     offline: {
       icon: <WifiOff className="h-3 w-3" />,
-      label: "Backend Offline",
+      label: t("upgrade.backendOffline"),
       className: "text-destructive border-destructive/30 bg-destructive/10",
     },
   };
@@ -56,9 +56,10 @@ export const BackendStatus = () => {
 
   return (
     <button
+      type="button"
       onClick={checkHealth}
       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors hover:opacity-80 ${className}`}
-      title="Click to refresh"
+      title={t("upgrade.backendRefresh")}
     >
       {icon}
       {label}
