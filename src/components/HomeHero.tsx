@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Camera, CheckCircle2, CloudSun, History, Leaf, ScanLine, Sprout, TrendingUp } from "lucide-react";
+import { ArrowDown, ArrowRight, Camera, CheckCircle2, CloudSun, FileText, History, Leaf, ScanLine, Sprout, TrendingUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BackendStatus } from "@/components/BackendStatus";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -51,10 +51,11 @@ export function HomeHero() {
           <p className="mt-4 max-w-xl text-base md:text-lg leading-relaxed text-muted-foreground">{t("upgrade.heroDescription")}</p>
           <div className="flex flex-wrap gap-3 mt-7">
             <a className="wv-primary-action" href="#scan"><Camera className="h-5 w-5"/>{t("upgrade.startScan")}<ArrowRight className="h-4 w-4"/></a>
-            <a className="wv-secondary-action" href="#market">{t("upgrade.exploreTools")}<ArrowDown className="h-4 w-4"/></a>
+            <a className="wv-secondary-action" href="#market">{t("upgrade.marketWeatherAction")}<ArrowDown className="h-4 w-4"/></a>
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-2 mt-7 text-sm text-muted-foreground">
             {["upgrade.featureModel", "upgrade.featureLanguage", "upgrade.featureHistory"].map(key => <span key={key} className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary"/>{t(key)}</span>)}
+            <a className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline font-medium" href="#scan"><FileText className="h-4 w-4"/>{t("upgrade.reportFeature")}</a>
           </div>
         </div>
         <figure className="wv-hero-visual relative overflow-hidden rounded-[28px] min-h-[260px] sm:min-h-[340px] lg:min-h-[390px]">

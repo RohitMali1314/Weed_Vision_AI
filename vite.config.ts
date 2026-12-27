@@ -43,8 +43,16 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
-        navigateFallbackDenylist: [/^\/~oauth/, /^\/api\//],
+        // The root page must revalidate with the server on every online navigation.
+        // Keep the precached app shell as an offline fallback without intercepting "/".
+        directoryIndex: null,
+        navigateFallbackDenylist: [/^\/(?:\?.*)?$/, /^\/~oauth/, /^\/api\//],
         runtimeCaching: [
+          {
+            urlPattern: ({ request, url, sameOrigin }) => sameOrigin && request.mode === "navigate" && url.pathname === "/",
+            handler: "NetworkOnly",
+            options: { precacheFallback: { fallbackURL: "/index.html" } }
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: "CacheFirst",
