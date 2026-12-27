@@ -18,6 +18,7 @@ import { MarketPrices } from "@/components/MarketPrices";
 import { AgriStore } from "@/components/AgriStore";
 import { HomeHero, ScanGuide } from "@/components/HomeHero";
 import { FarmWeather } from "@/components/FarmWeather";
+import { FarmNotebook, FarmResources } from "@/components/FarmNotebook";
 import { exportScanCsv, parsePrediction, validateImage } from "@/lib/prediction";
 import "@/weedvision.css";
 import { deviceSupabase as supabase } from "@/lib/deviceSupabase";
@@ -345,6 +346,8 @@ const Index = () => {
         </div>
       </section>
 
+      <FarmNotebook />
+
       <section id="market" aria-labelledby="market-heading" className="wv-segment wv-section">
         <div className="wv-wrap space-y-5">
           <div><h2 id="market-heading" className="wv-section-heading">{t("upgrade.farmTools")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("upgrade.farmToolsDescription")}</p></div>
@@ -359,6 +362,7 @@ const Index = () => {
         <h2 id="store-heading" className="wv-section-heading mb-4">{t("upgrade.navStore")}</h2>
         <AgriStore />
       </section>
+      <FarmResources />
       <section id="feedback" aria-label={t("upgrade.feedbackTitle")} className="wv-wrap pb-12"><FeedbackSection /></section>
       </main>
 

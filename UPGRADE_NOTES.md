@@ -27,3 +27,13 @@ For an actual integration check, use the existing valid Supabase environment var
 
 ## Preview and deployment
 Use a Vercel preview for this branch if the repository is connected to Vercel. Verify the scan, store, translations and responsive layout before merging. The production main branch is unchanged.
+
+## Farm notebook extension
+Inspired by common farmer workflow features, this original implementation adds:
+- Local crop records: field area in acres, sowing date, season, stage, user-supplied lab pH and notes.
+- Personal crop task planner: user-entered due dates, overdue/today/upcoming indicators, complete/reopen, linked crop deletion confirmation.
+- Browser-local persistence and JSON export (no account or cloud sync); exported data can be read outside the app.
+- Official farmer portal shortcuts for soil health, scheme information and agricultural markets.
+- All new labels in English, Hindi and Marathi. No AI diagnosis, automated pesticide/spray schedule, scheme eligibility determination or disease-risk estimates are fabricated.
+
+Run all unit tests with `node --test tests/*.test.mjs`.

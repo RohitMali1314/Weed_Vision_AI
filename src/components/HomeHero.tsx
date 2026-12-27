@@ -9,6 +9,7 @@ export function HomeHero() {
   const links = [
     { href: "#scan", icon: ScanLine, label: t("upgrade.navScan") },
     { href: "#history", icon: History, label: t("upgrade.navHistory") },
+    { href: "#crops", icon: Sprout, label: t("notebook.myCrops") },
     { href: "#market", icon: TrendingUp, label: t("upgrade.navMarket") },
     { href: "#weather", icon: CloudSun, label: t("upgrade.navWeather") },
     { href: "#store", icon: Sprout, label: t("upgrade.navStore") },
