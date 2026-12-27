@@ -21,18 +21,24 @@ export const DashboardStats = () => {
     topWeed: "-",
   });
   const { t } = useTranslation();
+  const [pending, setPending] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const fetchStats = async () => {
       const deviceId = getDeviceId();
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("scan_history")
-        .select("*")
-        .eq("device_id", deviceId);
+        .select("detection_count, avg_confidence, detections")
+        .eq("device_id", deviceId)
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      setFailed(Boolean(error));
+      setPending(false);
 
       if (data && data.length > 0) {
         const totalDetections = data.reduce((sum, r) => sum + (r.detection_count || 0), 0);
-        const avgConf = data.reduce((sum, r) => sum + Number(r.avg_confidence || 0), 0) / data.length;
+        const avgConf = totalDetections ? data.reduce((sum, r) => sum + Number(r.avg_confidence || 0) * (r.detection_count || 0), 0) / totalDetections : 0;
 
         const weedCounts: Record<string, number> = {};
         data.forEach((r) => {
@@ -61,11 +67,11 @@ export const DashboardStats = () => {
   const statItems = [
     { icon: Scan, label: t("dashboard.totalScans", "Total Scans"), value: stats.totalScans, gradient: "from-primary/20 to-primary/5", iconColor: "text-primary", borderColor: "border-primary/15" },
     { icon: Target, label: t("dashboard.totalDetections", "Detections Found"), value: stats.totalDetections, gradient: "from-accent/20 to-accent/5", iconColor: "text-accent", borderColor: "border-accent/15" },
-    { icon: TrendingUp, label: t("dashboard.avgConfidence", "Avg Confidence"), value: `${stats.avgConfidence}%`, gradient: "from-warning/20 to-warning/5", iconColor: "text-warning", borderColor: "border-warning/15" },
+    { icon: TrendingUp, label: t("dashboard.avgConfidence", "Avg Confidence"), value: stats.totalDetections ? `${stats.avgConfidence}%` : "—", gradient: "from-warning/20 to-warning/5", iconColor: "text-warning", borderColor: "border-warning/15" },
     { icon: BarChart3, label: t("dashboard.topWeed", "Most Common Weed"), value: stats.topWeed, gradient: "from-crop/20 to-crop/5", iconColor: "text-crop", borderColor: "border-crop/15" },
   ];
 
-  if (stats.totalScans === 0) return null;
+  if (pending || failed) return <p role="status" className="text-sm text-muted-foreground">{t(pending ? "upgrade.loadingHistory" : "upgrade.historyError")}</p>;
 
   return (
     <motion.div

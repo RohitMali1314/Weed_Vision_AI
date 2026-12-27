@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { IndianRupee, RefreshCw, Loader2, TrendingUp } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { IndianRupee, RefreshCw, Loader2, Search } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "react-i18next";
@@ -21,93 +21,79 @@ interface MarketPrice {
   price_date: string;
 }
 
-export const MarketPrices = () => {
+export function MarketPrices() {
   const { t, i18n } = useTranslation();
   const [prices, setPrices] = useState<MarketPrice[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState("");
+  const [market, setMarket] = useState("");
+  const [sort, setSort] = useState<"recent" | "high" | "low">("recent");
+  const [showAll, setShowAll] = useState(false);
 
-  const fetchPrices = async () => {
-    setLoading(true);
-    const { data } = await supabase
-      .from("market_prices")
-      .select("*")
-      .order("price_date", { ascending: false })
-      .limit(20);
-    setPrices((data as MarketPrice[]) || []);
-    setLoading(false);
-  };
+  async function fetchPrices() {
+    setLoading(true); setFailed(false);
+    try {
+      const { data, error } = await supabase.from("market_prices").select("*")
+        .order("price_date", { ascending: false }).limit(100);
+      if (error) throw error;
+      setPrices((data as MarketPrice[]) || []);
+    } catch { setFailed(true); }
+    finally { setLoading(false); }
+  }
 
-  useEffect(() => {
-    fetchPrices();
-  }, []);
-
-  const localizedName = (p: MarketPrice) => {
-    if (i18n.language === "hi" && p.crop_name_hi) return p.crop_name_hi;
-    if (i18n.language === "mr" && p.crop_name_mr) return p.crop_name_mr;
-    return p.crop_name;
-  };
-
+  useEffect(() => { fetchPrices(); }, []);
+  const locale = i18n.language.split("-")[0];
+  const localizedName = (p: MarketPrice) => locale === "hi" && p.crop_name_hi ? p.crop_name_hi : locale === "mr" && p.crop_name_mr ? p.crop_name_mr : p.crop_name;
+  const markets = useMemo(() => [...new Set(prices.map(p => p.market))].sort(), [prices]);
+  const visible = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    const matched = prices.filter(p => (!market || p.market === market) &&
+      (!search || [p.crop_name, p.crop_name_hi, p.crop_name_mr, p.market, p.state].some(value => value?.toLowerCase().includes(search))));
+    if (sort === "high") matched.sort((a,b) => Number(b.modal_price) - Number(a.modal_price));
+    if (sort === "low") matched.sort((a,b) => Number(a.modal_price) - Number(b.modal_price));
+    return matched;
+  }, [prices, query, market, sort]);
+  const money = (n: number) => Number.isFinite(Number(n)) ? "₹" + Number(n).toLocaleString("en-IN") : "—";
+  const displayDate = (date: string) => new Date(date).toLocaleDateString(i18n.language);
   return (
-    <Card className="glass border-accent/15 hover:border-accent/30 transition-all duration-500">
-      <CardHeader className="border-b border-border/30">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <CardTitle className="flex items-center gap-3 text-xl">
-              <div className="p-2.5 bg-accent/15 rounded-xl border border-accent/20">
-                <IndianRupee className="h-5 w-5 text-accent" />
-              </div>
-              {t("market.title", "Crop Market Prices (Mandi Bhav)")}
-            </CardTitle>
-            <CardDescription className="mt-1.5">{t("market.description", "Latest prices per quintal from major markets")}</CardDescription>
+    <Card className="wv-panel min-w-0">
+      <CardHeader className="border-b">
+        <div className="flex items-start justify-between gap-2">
+          <div><CardTitle className="flex items-center gap-3 text-xl"><span className="wv-icon-tile"><IndianRupee className="w-5 h-5" /></span>{t("market.title")}</CardTitle>
+            <CardDescription className="mt-2">{t("upgrade.marketDescription")}</CardDescription>
           </div>
-          <Button variant="ghost" size="icon" onClick={fetchPrices} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </Button>
+          <Button variant="outline" size="icon" onClick={fetchPrices} disabled={loading} aria-label={t("upgrade.refresh")}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}/></Button>
         </div>
       </CardHeader>
-      <CardContent className="p-6">
-        {loading ? (
-          <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-        ) : prices.length === 0 ? (
-          <p className="text-center text-sm text-muted-foreground py-6">{t("market.empty", "No price data available yet.")}</p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {prices.map((p, i) => (
-              <motion.div
-                key={p.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                className="glass-subtle p-4 rounded-xl hover-lift"
-              >
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div>
-                    <div className="font-semibold text-foreground">{localizedName(p)}</div>
-                    <div className="text-xs text-muted-foreground">{p.market} - {p.state}</div>
-                  </div>
-                  <Badge variant="outline" className="text-xs flex-shrink-0">
-                    {new Date(p.price_date).toLocaleDateString()}
-                  </Badge>
-                </div>
-                <div className="flex items-end justify-between">
-                  <div>
-                    <div className="text-xl font-bold text-primary flex items-center gap-1">
-                      <TrendingUp className="h-4 w-4" />
-                      ₹{Number(p.modal_price).toLocaleString("en-IN")}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {t("market.perQuintal", "per quintal")}
-                    </div>
-                  </div>
-                  <div className="text-xs text-muted-foreground text-right">
-                    ₹{Number(p.min_price).toLocaleString("en-IN")} - ₹{Number(p.max_price).toLocaleString("en-IN")}
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        )}
+      <CardContent className="p-4 sm:p-6 space-y-4">
+        <div className="relative"><Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground"/><Input className="pl-9" aria-label={t("upgrade.marketSearch")} placeholder={t("upgrade.marketSearch")} value={query} onChange={e => {setQuery(e.target.value);setShowAll(false);}}/></div>
+        <div className="flex flex-wrap gap-2">
+          <select aria-label={t("upgrade.allMarkets")} value={market} onChange={e => {setMarket(e.target.value);setShowAll(false);}} className="flex-1 min-w-28 rounded-lg border bg-background p-2 text-sm">
+            <option value="">{t("upgrade.allMarkets")}</option>{markets.map(name => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <select aria-label={t("upgrade.sortPrices")} value={sort} onChange={e => setSort(e.target.value as typeof sort)} className="flex-1 min-w-28 rounded-lg border bg-background p-2 text-sm">
+            <option value="recent">{t("upgrade.latest")}</option><option value="high">{t("upgrade.priceHigh")}</option><option value="low">{t("upgrade.priceLow")}</option>
+          </select>
+        </div>
+        <p className="text-xs text-muted-foreground">{t("upgrade.marketNote")}</p>
+        {loading ? <div className="flex justify-center py-10" role="status"><Loader2 className="w-6 h-6 animate-spin text-primary"/><span className="sr-only">{t("upgrade.loadingHistory")}</span></div>
+          : failed ? <p role="alert" className="text-sm text-muted-foreground py-5">{t("upgrade.marketError")}</p>
+          : !visible.length ? <p role="status" className="text-sm text-muted-foreground py-5">{t("market.empty")}</p>
+          : <><div className="text-xs text-muted-foreground">{visible.length} {t("upgrade.records")}</div>
+          <div className="space-y-2">{visible.slice(0, showAll ? visible.length : 8).map(p => (
+            <article key={p.id} className="border rounded-xl p-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0"><h4 className="font-semibold break-words">{localizedName(p)}</h4><p className="text-xs text-muted-foreground">{p.market} · {p.state}</p></div>
+                <Badge variant="outline" className="shrink-0">{displayDate(p.price_date)}</Badge>
+              </div>
+              <div className="flex items-end justify-between gap-2 mt-3 flex-wrap">
+                <p className="text-xl font-bold text-primary">{money(p.modal_price)} <span className="text-xs font-normal text-muted-foreground">/ {p.unit || t("market.perQuintal")}</span></p>
+                <p className="text-xs text-muted-foreground">{money(p.min_price)} – {money(p.max_price)}</p>
+              </div>
+            </article>))}</div>
+          {visible.length > 8 && <Button variant="outline" onClick={() => setShowAll(!showAll)} className="w-full">{t(showAll ? "upgrade.showLess" : "upgrade.showMore")}</Button>}</>}
       </CardContent>
     </Card>
   );
-};
+}

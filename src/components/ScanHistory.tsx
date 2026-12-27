@@ -16,15 +16,18 @@ interface ScanRecord {
   detections: any[];
 }
 
-export const ScanHistory = () => {
+export const ScanHistory = ({ onHistoryChanged }: { onHistoryChanged?: () => void }) => {
   const [records, setRecords] = useState<ScanRecord[]>([]);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const { t } = useTranslation();
   const { toast } = useToast();
 
   const fetchHistory = async () => {
     const deviceId = getDeviceId();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("scan_history")
       .select("id, created_at, detection_count, avg_confidence, detections")
       .eq("device_id", deviceId)
@@ -32,6 +35,8 @@ export const ScanHistory = () => {
       .limit(10);
 
     if (data) setRecords(data as ScanRecord[]);
+    setFailed(Boolean(error));
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -39,13 +44,28 @@ export const ScanHistory = () => {
   }, []);
 
   const handleClear = async () => {
-    const deviceId = getDeviceId();
-    await supabase.from("scan_history").delete().eq("device_id", deviceId);
-    setRecords([]);
-    toast({ title: t("history.cleared", "History cleared") });
+    if (clearing || !window.confirm(t("upgrade.confirmClear"))) return;
+    setClearing(true);
+    try {
+      const { error } = await supabase.from("scan_history").delete().eq("device_id", getDeviceId());
+      if (error) throw error;
+      setRecords([]);
+      toast({ title: t("history.cleared", "History cleared") });
+      onHistoryChanged?.();
+    } catch {
+      toast({ title: t("upgrade.historyError"), variant: "destructive" });
+    } finally { setClearing(false); }
   };
 
-  if (records.length === 0) return null;
+  if (loading || failed || records.length === 0) return (
+    <Card className="wv-panel">
+      <CardContent className="flex items-center gap-3 p-5 text-muted-foreground">
+        <History className="h-5 w-5 shrink-0 text-primary"/>
+        <p role="status" className="text-sm">{t(loading ? "upgrade.loadingHistory" : failed ? "upgrade.historyError" : "upgrade.emptyHistory")}</p>
+        {failed && <Button variant="outline" size="sm" className="ml-auto" onClick={() => { setLoading(true); fetchHistory(); }}>{t("upgrade.retry")}</Button>}
+      </CardContent>
+    </Card>
+  );
 
   return (
     <motion.div
@@ -54,14 +74,16 @@ export const ScanHistory = () => {
       transition={{ duration: 0.4 }}
     >
       <Card className="glass border-border/50">
-        <CardHeader className="pb-3 cursor-pointer" onClick={() => setExpanded(!expanded)}>
-          <CardTitle className="flex items-center justify-between text-lg">
-            <div className="flex items-center gap-2">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg">
+          <button type="button" className="flex items-center justify-between w-full text-left" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            <span className="flex items-center gap-2">
               <History className="h-5 w-5 text-primary" />
               {t("history.title", "Scan History")}
               <span className="text-sm text-muted-foreground font-normal">({records.length})</span>
-            </div>
+            </span>
             {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </button>
           </CardTitle>
         </CardHeader>
         <AnimatePresence>
@@ -105,6 +127,7 @@ export const ScanHistory = () => {
                   variant="outline"
                   size="sm"
                   onClick={handleClear}
+                  disabled={clearing}
                   className="w-full mt-2 text-destructive hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3 mr-1" />

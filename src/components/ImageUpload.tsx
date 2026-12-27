@@ -3,15 +3,19 @@ import { Camera, Upload, X, SwitchCamera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
+import { validateImage } from "@/lib/prediction";
 
 interface ImageUploadProps {
   onImageSelect: (file: File) => void;
+  disabled?: boolean;
 }
 
-export const ImageUpload = ({ onImageSelect }: ImageUploadProps) => {
+export const ImageUpload = ({ onImageSelect, disabled = false }: ImageUploadProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const activeRef = useRef(true);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
@@ -34,22 +38,27 @@ export const ImageUpload = ({ onImageSelect }: ImageUploadProps) => {
     checkCameras();
   }, []);
 
+  useEffect(() => {
+    activeRef.current = true;
+    return () => { activeRef.current = false; streamRef.current?.getTracks().forEach(track => track.stop()); };
+  }, []);
+
+  const acceptFile = (file: File) => {
+    if (disabled) return;
+    const error = validateImage(file);
+    if (!error) onImageSelect(file);
+    else toast({ title: t("toast.failed"), description: t(error), variant: "destructive" });
+  };
+
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      if (file.type.startsWith('image/')) {
-        onImageSelect(file);
-      } else {
-        toast({
-          title: t("camera.invalidFile", "Invalid file type"),
-          description: t("camera.selectImage", "Please select an image file"),
-          variant: "destructive",
-        });
-      }
-    }
+    if (file) acceptFile(file);
+    event.target.value = "";
+    event.target.removeAttribute("capture");
   };
 
   const openCamera = async (mode: 'environment' | 'user' = facingMode) => {
+    if (disabled) return;
     try {
       if (stream) {
         stream.getTracks().forEach(track => track.stop());
@@ -78,6 +87,11 @@ export const ImageUpload = ({ onImageSelect }: ImageUploadProps) => {
         });
       }
       
+      if (!activeRef.current) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      streamRef.current = mediaStream;
       setStream(mediaStream);
       setFacingMode(mode);
       setIsCameraOpen(true);
@@ -118,6 +132,7 @@ export const ImageUpload = ({ onImageSelect }: ImageUploadProps) => {
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
       setStream(null);
+      streamRef.current = null;
     }
     setIsCameraOpen(false);
     setIsCameraReady(false);
@@ -144,7 +159,7 @@ export const ImageUpload = ({ onImageSelect }: ImageUploadProps) => {
           if (blob) {
             const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
             const file = new File([blob], `field-capture-${timestamp}.jpg`, { type: 'image/jpeg' });
-            onImageSelect(file);
+            acceptFile(file);
             closeCamera();
             
             toast({
@@ -170,18 +185,7 @@ export const ImageUpload = ({ onImageSelect }: ImageUploadProps) => {
     event.preventDefault();
     setIsDragging(false);
     const files = event.dataTransfer.files;
-    if (files.length > 0) {
-      const file = files[0];
-      if (file.type.startsWith('image/')) {
-        onImageSelect(file);
-      } else {
-        toast({
-          title: t("camera.invalidFile", "Invalid file type"),
-          description: t("camera.dropImage", "Please drop an image file"),
-          variant: "destructive",
-        });
-      }
-    }
+    if (files.length > 0) acceptFile(files[0]);
   };
 
   if (isCameraOpen) {
@@ -265,39 +269,47 @@ export const ImageUpload = ({ onImageSelect }: ImageUploadProps) => {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled}
+        aria-label={t("upload.chooseFile")}
+        onKeyDown={event => { if (!disabled && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); fileInputRef.current?.click(); } }}
+        onClick={() => { if (!disabled) fileInputRef.current?.click(); }}
       >
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 mb-4 group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300">
           <Upload className="h-7 w-7 text-primary" />
         </div>
-        <p className="text-lg font-semibold mb-1 text-foreground">Drop your image here</p>
-        <p className="text-muted-foreground mb-3">or click to browse files</p>
-        <p className="text-xs text-muted-foreground/70">Supports JPG, PNG, WEBP</p>
+        <p className="text-lg font-semibold mb-1 text-foreground">{t("upload.dropzone")}</p>
+        <p className="text-muted-foreground mb-3">{t("upload.browse")}</p>
+        <p className="text-xs text-muted-foreground/70">{t("upload.supports")} · 10 MB</p>
       </div>
 
       <div className="flex gap-3">
         <Button
           variant="outline"
+          disabled={disabled}
           onClick={() => fileInputRef.current?.click()}
           className="flex-1 h-11 border-border/50 hover:border-primary/30 hover:bg-primary/5 transition-all duration-300"
         >
           <Upload className="h-4 w-4 mr-2" />
-          Choose File
+          {t("upload.chooseFile")}
         </Button>
         <Button 
           variant="outline" 
+          disabled={disabled}
           onClick={() => openCamera()} 
           className="flex-1 h-11 border-border/50 hover:border-accent/30 hover:bg-accent/5 transition-all duration-300"
         >
           <Camera className="h-4 w-4 mr-2" />
-          Use Camera
+          {t("upload.useCamera")}
         </Button>
       </div>
 
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={disabled}
         onChange={handleFileSelect}
         className="hidden"
       />

@@ -1,0 +1,31 @@
+/* WeedVision product workspace: scoped to the public homepage. */
+.wv-wrap { width: min(1320px, 100% - 2.5rem); margin-inline: auto; }
+.wv-home { min-width: 0; background: hsl(var(--background)); }
+.wv-header .wv-wrap { padding-inline: 0; }
+.wv-brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.wv-nav-link { display: inline-flex; align-items: center; gap: .45rem; border-radius: .6rem; padding: .625rem .7rem; font-size: .82rem; font-weight: 600; color: hsl(var(--muted-foreground)); }
+.wv-nav-link:hover, .wv-nav-link:focus-visible { background: hsl(var(--secondary)); color: hsl(var(--primary)); }
+.wv-hero-title { font-size: clamp(2.25rem, 4.5vw, 4.65rem); line-height: 1.08; font-weight: 800; letter-spacing: -.042em; text-wrap: balance; }
+.wv-hero-visual { background: hsl(153 32% 22%); box-shadow: 0 20px 48px -26px hsl(153 40% 11% / .45); }
+.wv-primary-action, .wv-secondary-action { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; font-weight: 650; border-radius: .8rem; padding: .85rem 1.1rem; font-size: .95rem; min-height: 48px; }
+.wv-primary-action { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.wv-primary-action:hover { filter: brightness(.92); }
+.wv-secondary-action { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); color: hsl(var(--foreground)); }
+.wv-secondary-action:hover { background: hsl(var(--secondary)); }
+.wv-section { padding-block: clamp(1.5rem, 4vw, 3.5rem); scroll-margin-top: 8.5rem; }
+.wv-section-heading { font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 750; letter-spacing: -.025em; }
+.wv-panel { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 1.25rem; box-shadow: 0 4px 20px -12px hsl(var(--foreground) / .15); }
+.wv-icon-tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: .85rem; background: hsl(var(--primary) / .10); color: hsl(var(--primary)); }
+.wv-home .glass { background: hsl(var(--card)); border-color: hsl(var(--border)); box-shadow: 0 4px 20px -12px hsl(var(--foreground) / .15); backdrop-filter: none; }
+.wv-home .glass-subtle { background: hsl(var(--secondary) / .6); border-color: hsl(var(--border)); box-shadow: none; backdrop-filter: none; }
+.wv-home a:focus-visible, .wv-home button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+.wv-segment { border-block: 1px solid hsl(var(--border)); background: hsl(var(--secondary) / .42); }
+@media (max-width: 480px) {
+  .wv-wrap { width: calc(100% - 1.5rem); }
+  .wv-brand-mark { width: 34px; height: 34px; }
+  .wv-hero-title { letter-spacing: -.025em; }
+  .wv-primary-action, .wv-secondary-action { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wv-home *, .wv-home *::before, .wv-home *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

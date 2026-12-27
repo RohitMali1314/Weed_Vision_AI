@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Camera, Upload, Loader2, AlertCircle, Sparkles, Shield, Zap, Briefcase } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Upload, Loader2, AlertCircle, Sparkles, Leaf, Download } from "lucide-react";
 import { motion } from "framer-motion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -7,9 +7,6 @@ import { ResultsDisplay } from "@/components/ResultsDisplay";
 import { DetectionTable } from "@/components/DetectionTable";
 import { FertilizerRecommendations } from "@/components/FertilizerRecommendations";
 import { SupportChat } from "@/components/SupportChat";
-import { LanguageSelector } from "@/components/LanguageSelector";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { BackendStatus } from "@/components/BackendStatus";
 import { WhatsAppShare } from "@/components/WhatsAppShare";
 import { NearbyShopLocator } from "@/components/NearbyShopLocator";
 import { FeedbackSection } from "@/components/FeedbackSection";
@@ -19,6 +16,11 @@ import { SprayManagement } from "@/components/SprayManagement";
 import { FarmProfitCalculator } from "@/components/FarmProfitCalculator";
 import { MarketPrices } from "@/components/MarketPrices";
 import { AgriStore } from "@/components/AgriStore";
+import { HomeHero, ScanGuide } from "@/components/HomeHero";
+import { FarmWeather } from "@/components/FarmWeather";
+import { FarmNotebook, FarmResources } from "@/components/FarmNotebook";
+import { exportScanCsv, parsePrediction, validateImage } from "@/lib/prediction";
+import "@/weedvision.css";
 import { deviceSupabase as supabase } from "@/lib/deviceSupabase";
 import { getDeviceId } from "@/lib/deviceId";
 
@@ -70,6 +72,9 @@ const Index = () => {
   const [processingTime, setProcessingTime] = useState(0);
   const [results, setResults] = useState<PredictionResult | null>(null);
   const [scanCount, setScanCount] = useState(0);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const activeRequest = useRef<AbortController | null>(null);
+  const previewRef = useRef<string | null>(null);
   const { toast } = useToast();
   const { t } = useTranslation();
 
@@ -84,180 +89,104 @@ const Index = () => {
     return () => clearInterval(interval);
   }, [isProcessing]);
 
+  useEffect(() => () => {
+    activeRequest.current?.abort();
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+  }, []);
+
   const handleImageSelect = (file: File) => {
+    if (activeRequest.current) return;
+    const error = validateImage(file);
+    if (error) {
+      toast({title: t("toast.failed"), description: t(error), variant: "destructive"});
+      return;
+    }
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = URL.createObjectURL(file);
     setSelectedImage(file);
+    setImagePreview(previewRef.current);
     setResults(null);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string);
-    };
-    reader.readAsDataURL(file);
+    setAnalysisError(null);
   };
 
   const handleProcessImage = async () => {
+    if (activeRequest.current) return;
     if (!selectedImage) {
-      toast({
-        title: t("toast.noImage"),
-        description: t("toast.selectImage"),
-        variant: "destructive",
-      });
+      toast({ title: t("toast.noImage"), description: t("toast.selectImage"), variant: "destructive" });
       return;
     }
-
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 120000);
     setIsProcessing(true);
-    
+    setAnalysisError(null);
+    setResults(null);
+
     try {
       const formData = new FormData();
-      formData.append('file', selectedImage);
-      const response = await fetch('https://weed-yolo-backend-weed-yolo-backend.hf.space/predict', {
-        method: 'POST',
-        body: formData,
+      formData.append("file", selectedImage);
+      const response = await fetch("https://weed-yolo-backend-weed-yolo-backend.hf.space/predict", {
+        method: "POST", body: formData, signal: controller.signal,
       });
-
-      if (!response.ok) throw new Error('Failed to process image');
-
-      const result: PredictionResult = await response.json();
-      
-      const uniqueFertilizers = Array.from(
-        new Map(
-          result.detections
-            .filter(d => d.fertilizer && d.quantity && d.frequency)
-            .map(d => [
-              d.fertilizer,
-              { name: d.fertilizer!, quantity: d.quantity!, frequency: d.frequency!, type: d.label }
-            ])
-        ).values()
-      );
-      
-      result.fertilizers = uniqueFertilizers;
+      if (!response.ok) throw new Error("Failed to process image");
+      const result = parsePrediction(await response.json());
+      if (controller.signal.aborted) return;
       setResults(result);
+      toast({
+        title: t("toast.complete"),
+        description: `${t("toast.found")} ${result.detections.length} ${t("toast.detections")}`,
+      });
+      requestAnimationFrame(() => document.getElementById("results")?.scrollIntoView({ block: "start", behavior: "smooth" }));
 
+      // Saving is independent from inference. A persistence failure must not hide the result.
       try {
-        const avgConf = result.detections.length > 0
-          ? result.detections.reduce((a, d) => a + Math.min(d.confidence, 100), 0) / result.detections.length
-          : 0;
-        await supabase.from("scan_history").insert({
+        const avgConf = result.detections.length
+          ? result.detections.reduce((sum, d) => sum + d.confidence, 0) / result.detections.length : 0;
+        const { error } = await supabase.from("scan_history").insert({
           device_id: getDeviceId(),
           detections: result.detections as any,
           fertilizers: (result.fertilizers || []) as any,
           detection_count: result.detections.length,
           avg_confidence: Math.round(avgConf * 100) / 100,
           result_image_url: result.result_image_url,
-        });
+        }).abortSignal(controller.signal);
+        if (error) throw error;
         setScanCount(prev => prev + 1);
-      } catch (e) {
-        console.error("Failed to save scan history:", e);
+      } catch {
+        toast({ title: t("upgrade.historySaveError"), description: t("upgrade.historySaveDescription") });
       }
-
-      toast({
-        title: t("toast.complete"),
-        description: `${t("toast.found")} ${result.detections.length} ${t("toast.detections")}`,
-      });
-    } catch (error) {
-      console.error('Error processing image:', error);
-      toast({
-        title: t("toast.failed"),
-        description: t("toast.backendError"),
-        variant: "destructive",
-      });
+    } catch {
+      const message = t(controller.signal.aborted ? "upgrade.analysisTimeout" : "toast.backendError");
+      setAnalysisError(message);
+      toast({ title: t("toast.failed"), description: message, variant: "destructive" });
     } finally {
+      window.clearTimeout(timeout);
+      activeRequest.current = null;
       setIsProcessing(false);
     }
   };
 
   const handleReset = () => {
+    if (activeRequest.current) return;
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = null;
     setSelectedImage(null);
     setImagePreview(null);
     setResults(null);
+    setAnalysisError(null);
   };
 
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
-      {/* Background effects */}
-      <div className="fixed inset-0 grid-pattern opacity-30 pointer-events-none"></div>
-      <div className="fixed inset-0 bg-gradient-mesh pointer-events-none"></div>
-      
-      {/* Floating ambient orbs */}
-      <div className="fixed top-[-10%] left-[15%] w-[500px] h-[500px] bg-primary/8 rounded-full blur-[120px] animate-float pointer-events-none"></div>
-      <div className="fixed bottom-[10%] right-[10%] w-[400px] h-[400px] bg-accent/6 rounded-full blur-[100px] pointer-events-none" style={{ animationDelay: '2s', animation: 'float 6s ease-in-out infinite' }}></div>
-
-      {/* Hero Section */}
-      <div className="relative border-b border-border/30">
-        <div className="absolute inset-0 bg-gradient-hero"></div>
-        <div className="absolute inset-0 bg-gradient-glow"></div>
-        
-        <div className="container mx-auto px-4 relative z-10">
-          {/* Top bar */}
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="flex justify-end items-center gap-2 pt-5 pb-2"
-          >
-            <BackendStatus />
-            <div className="glass-subtle px-1 py-1 flex gap-1">
-              <ThemeToggle />
-              <LanguageSelector />
-            </div>
-          </motion.div>
-
-          {/* Hero content */}
-          <motion.div
-            className="text-center py-16 md:py-24"
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-          >
-            <motion.div variants={itemVariants} className="mb-8">
-              <div className="inline-flex items-center justify-center w-20 h-20 glass rounded-2xl mb-6 animate-glow-pulse">
-                <Camera className="w-9 h-9 text-primary" />
-              </div>
-            </motion.div>
-
-            <motion.h1
-              variants={itemVariants}
-              className="text-4xl md:text-7xl font-extrabold mb-6 leading-[1.1] tracking-tight"
-            >
-              <span className="text-foreground">{t("hero.title")}</span>
-              <span className="block text-3xl md:text-5xl mt-3 text-gradient">
-                {t("hero.subtitle")}
-              </span>
-            </motion.h1>
-
-            <motion.p
-              variants={itemVariants}
-              className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed"
-            >
-              {t("hero.description")}
-            </motion.p>
-
-            <motion.div variants={itemVariants} className="mt-10 flex justify-center flex-wrap gap-3 md:gap-4">
-              {[
-                { icon: Zap, label: t("hero.realtime"), color: "text-primary" },
-                { icon: Shield, label: t("hero.accuracy"), color: "text-accent" },
-                { icon: Sparkles, label: t("hero.farmReady"), color: "text-wheat" },
-              ].map((item, i) => (
-                <div
-                  key={i}
-                  className="flex items-center gap-2.5 px-5 py-2.5 glass-subtle hover-lift cursor-default"
-                >
-                  <item.icon className={`w-4 h-4 ${item.color}`} />
-                  <span className="text-sm font-medium text-foreground">{item.label}</span>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="container mx-auto px-4 py-12 md:py-16 relative z-10">
-        {/* Dashboard Stats */}
-        <div className="mb-10">
-          <DashboardStats key={`stats-${scanCount}`} />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+    <div className="wv-home min-h-screen">
+      <HomeHero />
+      <main>
+      <section id="scan" aria-labelledby="scan-heading" className="wv-segment wv-section">
+        <div className="wv-wrap">
+          <div className="mb-5 flex items-end justify-between gap-3 flex-wrap">
+            <div><h2 id="scan-heading" className="wv-section-heading">{t("upgrade.scanTitle")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("upgrade.scanDescription")}</p></div>
+            <span className="text-xs font-semibold text-primary bg-primary/10 px-3 py-1.5 rounded-full">YOLOv11</span>
+          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_.8fr] gap-5 lg:gap-7">
           {/* Upload Section */}
           <motion.div
             className="space-y-6"
@@ -278,7 +207,8 @@ const Index = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6 p-6 md:p-8">
-                <ImageUpload onImageSelect={handleImageSelect} />
+                <ImageUpload onImageSelect={handleImageSelect} disabled={isProcessing} />
+                {analysisError && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription role="status">{analysisError}</AlertDescription></Alert>}
                 
                 {imagePreview && (
                   <motion.div
@@ -291,8 +221,8 @@ const Index = () => {
                       <div className="absolute -inset-0.5 bg-gradient-primary rounded-xl blur opacity-20 group-hover:opacity-40 transition-all duration-500"></div>
                       <img
                         src={imagePreview}
-                        alt="Field Image Preview"
-                        className="relative w-full h-64 md:h-72 object-cover rounded-xl border border-border/50"
+                        alt={t("results.originalImage")}
+                        className="relative w-full h-64 md:h-72 object-contain bg-secondary rounded-xl border border-border/50"
                       />
                       <div className="absolute top-3 left-3 glass-subtle px-3 py-1.5 text-sm font-medium text-foreground">
                         ✓ {t("upload.ready")}
@@ -321,6 +251,7 @@ const Index = () => {
                       <Button 
                         variant="outline" 
                         onClick={handleReset}
+                        disabled={isProcessing}
                         className="px-6 h-12 border-border/50 hover:bg-secondary hover:border-primary/30 transition-all duration-300"
                         size="lg"
                       >
@@ -343,21 +274,14 @@ const Index = () => {
             </Card>
           </motion.div>
 
-          {/* Scan History */}
-          <motion.div
-            className="space-y-6"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.25 }}
-          >
-            <ScanHistory key={`history-${scanCount}`} />
-          </motion.div>
+          <ScanGuide />
         </div>
 
         {/* Results Flow */}
         {results && (
           <motion.div
-            className="mt-12 space-y-8"
+            id="results"
+            className="mt-10 space-y-6 scroll-mt-36"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
@@ -375,6 +299,7 @@ const Index = () => {
                   <CardDescription className="text-base">
                     {t("results.detected")} {results.detections.length} {t("results.instances")}
                   </CardDescription>
+                  <Button variant="outline" className="self-start" onClick={() => exportScanCsv(results.detections)}><Download className="w-4 h-4 mr-2"/>{t("upgrade.exportCsv")}</Button>
                 </CardHeader>
                 <CardContent className="p-6 md:p-8">
                   <DetectionTable detections={results.detections} />
@@ -410,80 +335,43 @@ const Index = () => {
             </motion.div>
           </motion.div>
         )}
-      </div>
-
-      {/* Entrepreneur Zone */}
-      <div className="container mx-auto px-4 py-8 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="space-y-8"
-        >
-          <div className="text-center space-y-3">
-            <div className="inline-flex items-center justify-center w-14 h-14 glass rounded-2xl">
-              <Briefcase className="w-6 h-6 text-primary" />
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
-              {t("entrepreneur.title", "Entrepreneur Zone")}
-            </h2>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              {t("entrepreneur.description", "Grow your farm business - track profits, check mandi prices, and buy inputs online")}
-            </p>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <FarmProfitCalculator />
-            <MarketPrices />
-          </div>
-          <AgriStore />
-        </motion.div>
-      </div>
-
-      {/* Feedback Section */}
-      <div className="container mx-auto px-4 py-8 relative z-10">
-        <FeedbackSection />
-      </div>
-
-      {/* Ready placeholder */}
-      {!results && (
-        <div className="container mx-auto px-4 pb-12 relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-          >
-            <Card className="glass border-border/30 max-w-2xl mx-auto hover:border-primary/20 transition-all duration-500">
-              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-                <div className="mb-6 p-6 glass-subtle rounded-2xl animate-float">
-                  <Camera className="h-14 w-14 text-muted-foreground" />
-                </div>
-                <h3 className="text-2xl font-bold mb-3 text-foreground">{t("results.readyTitle")}</h3>
-                <p className="text-muted-foreground text-lg leading-relaxed max-w-md">
-                  {t("results.readyDescription")}
-                </p>
-                <div className="mt-8 flex justify-center gap-4 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-2 px-4 py-2 glass-subtle">
-                    <span className="text-primary">●</span>
-                    <span>{t("results.cropProtection")}</span>
-                  </div>
-                  <div className="flex items-center gap-2 px-4 py-2 glass-subtle">
-                    <span className="text-accent">●</span>
-                    <span>{t("results.precisionDetection")}</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
         </div>
-      )}
-      
+      </section>
+
+      <section id="history" aria-labelledby="history-heading" className="wv-wrap wv-section">
+        <div className="mb-5"><h2 id="history-heading" className="wv-section-heading">{t("upgrade.dashboardTitle")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("upgrade.dashboardDescription")}</p></div>
+        <div className="space-y-5">
+          <DashboardStats key={`stats-${scanCount}`} />
+          <ScanHistory key={`history-${scanCount}`} onHistoryChanged={() => setScanCount(count => count + 1)} />
+        </div>
+      </section>
+
+      <FarmNotebook />
+
+      <section id="market" aria-labelledby="market-heading" className="wv-segment wv-section">
+        <div className="wv-wrap space-y-5">
+          <div><h2 id="market-heading" className="wv-section-heading">{t("upgrade.farmTools")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("upgrade.farmToolsDescription")}</p></div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            <MarketPrices />
+            <div className="space-y-5 min-w-0"><FarmWeather /><FarmProfitCalculator /></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="store" aria-labelledby="store-heading" className="wv-wrap wv-section">
+        <h2 id="store-heading" className="wv-section-heading mb-4">{t("upgrade.navStore")}</h2>
+        <AgriStore />
+      </section>
+      <FarmResources />
+      <section id="feedback" aria-label={t("upgrade.feedbackTitle")} className="wv-wrap pb-12"><FeedbackSection /></section>
+      </main>
+
       <SupportChat />
       
       {/* Footer */}
-      <footer className="relative z-10 border-t border-border/30">
-        <div className="absolute inset-0 bg-gradient-secondary opacity-50"></div>
-        <div className="container mx-auto px-4 py-10 relative">
+      <footer className="border-t bg-card">
+        <div className="wv-wrap py-9">
+          <div className="flex items-center justify-center gap-2 text-primary font-bold mb-5"><Leaf className="h-5 w-5"/> WeedVision AI</div>
           <div className="text-center">
             <h3 className="text-lg font-semibold text-foreground mb-4">
               {t("footer.developedBy")}
