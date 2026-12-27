@@ -4,7 +4,8 @@ import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { useTranslation } from "react-i18next";
 import { PageHeading } from "./FarmWorkspace";
-type Message={role:"user"|"assistant";content:string};
+import { localHelp } from "@/lib/localAssistant";
+type Message={role:"user"|"assistant";content:string;local?:boolean};
 export function SupportChat(){
  const {t,i18n}=useTranslation();
  const [messages,setMessages]=useState<Message[]>([]),[input,setInput]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[listening,setListening]=useState(false),[speaking,setSpeaking]=useState(false);
@@ -27,13 +28,13 @@ export function SupportChat(){
    const prior=[...messages.filter(m=>m.content),{role:"user" as const,content:question}];
    setMessages(prior);const controller=new AbortController();request.current=controller;const timeout=setTimeout(()=>controller.abort(),45000);
    try{
-     const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:prior.slice(-10).map(m=>({...m,content:m.content.slice(0,4000)})),language:lang}),signal:controller.signal});
+     const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:prior.filter(m=>!m.local).slice(-10).map(m=>({role:m.role,content:m.content.slice(0,4000)})),language:lang}),signal:controller.signal});
      if(!response.ok||!response.body)throw Error("unavailable");
      const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",answer="";
      const line=(s:string)=>{if(!s.startsWith("data:"))return;const v=s.slice(5).trim();if(v==="[DONE]")return;try{const delta=JSON.parse(v).choices?.[0]?.delta?.content;if(typeof delta==="string"){answer+=delta;setMessages([...prior,{role:"assistant",content:answer}]);}}catch{}};
      while(true){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split("\n");buffer=lines.pop()||"";lines.forEach(line);if(answer.length>12000){await reader.cancel();break;}}
      buffer+=decoder.decode();if(buffer.trim())line(buffer);if(!answer.trim())throw Error("empty");
-   }catch{if(!controller.signal.aborted||request.current===controller)setError("v2.chatUnavailable");}
+   }catch{if(request.current===controller){setMessages([...prior,{role:"assistant",content:localHelp(question,lang),local:true}]);setError("v2.chatUnavailable");}}
    finally{clearTimeout(timeout);if(request.current===controller)request.current=null;setBusy(false);}
  }
  return <><PageHeading title={t("v2.assistant")} description={t("v2.assistantDesc")} action={<Button variant="outline" onClick={()=>{request.current?.abort();setMessages([]);setInput("");setError("");window.speechSynthesis?.cancel();setSpeaking(false)}} disabled={busy}><RefreshCw size={15} className="mr-2"/>{t("v2.newChat")}</Button>}/>

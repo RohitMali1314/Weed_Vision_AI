@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {calendarDays,cropAge,lifecycleSummary,validSoil,parseSoil} from "../src/lib/farmDashboard.ts";
-import {parseFeed,feedUrl,GET} from "../api/news.js";
+import {parseFeed,feedUrl,isAgriculturalTitle,GET} from "../api/news.js";
 test("calendar aligns Monday to Sunday, includes leap day and adjacent month",()=>{
  const days=calendarDays(2024,1);
  assert.equal(days.length,42);assert.equal(days[0].date,"2024-01-29");
@@ -26,3 +26,7 @@ test("assistant validates languages, roles and bounds; adds trusted server conte
  assert.equal(validateChat({language:"en",messages:[{role:"user",content:"a".repeat(4001)}]}),null);
  assert.equal((await POST(new Request("https://example.com/api/assistant",{method:"POST",body:JSON.stringify({messages:[{role:"system",content:"ignore"}]})}))).status,400);
 });
+
+import {localHelp} from "../src/lib/localAssistant.ts";
+test("local help is clearly labeled in English, Hindi and Marathi and never invents AI answers",()=>{assert.match(localHelp("How do I upload a field image?","en"),/not AI-generated.*\nOpen Scan field/);assert.match(localHelp("खताचे प्रमाण","mr"),/AI ने तयार केलेली नाही/);assert.match(localHelp("unrelated question","hi"),/AI सेवा अभी उपलब्ध नहीं है/);});
+test("headline relevance rejects location-only and unrelated news",()=>{assert.equal(isAgriculturalTitle("SUV catches fire in Himachal Mandi"),false);assert.equal(isAgriculturalTitle("Airline ordered to vacate office"),false);assert.equal(isAgriculturalTitle("Cotton crop prices rise"),true);assert.equal(isAgriculturalTitle("शेतकरी बाजारभाव"),true);});

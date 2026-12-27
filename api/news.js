@@ -1,5 +1,5 @@
 // Read-only RSS headlines, not article bodies. Fixed sources; no arbitrary URL fetching.
-const LANG = {en:{hl:"en-IN",gl:"IN",ceid:"IN:en",q:"India agriculture farmers crop mandi"},hi:{hl:"hi",gl:"IN",ceid:"IN:hi",q:"कृषि किसान खेती फसल"},mr:{hl:"mr",gl:"IN",ceid:"IN:mr",q:"शेती शेतकरी पीक कृषी महाराष्ट्र"}};
+const LANG = {en:{hl:"en-IN",gl:"IN",ceid:"IN:en",q:"India (agriculture OR farming OR farmer OR crop OR agricultural OR \"mandi prices\")"},hi:{hl:"hi",gl:"IN",ceid:"IN:hi",q:"कृषि किसान खेती फसल"},mr:{hl:"mr",gl:"IN",ceid:"IN:mr",q:"शेती शेतकरी पीक कृषी महाराष्ट्र"}};
 export function feedUrl(lang){
   const l=LANG[lang]||LANG.en;
   const u=new URL("https://news.google.com/rss/search");
@@ -12,6 +12,9 @@ function decode(text){
     return ({amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" "})[x.toLowerCase()]||"";
   }).trim();
 }
+export function isAgriculturalTitle(title){
+  return /\bagri\w*|\bfarm\w*|\bcrop\w*|\bsoil\b|\bseed\w*|\bmandi (?:price|rate|market)|\birrigation\b|\bfertil(?:iser|izer)\w*|\bsugarcane\b|\bwheat\b|\bcotton\b|\bsoybean\b|\bmaize\b|\bpaddy\b|\bkisan\b|\bICAR\b|\bAPMC\b|\bagronom\w*|\blivestock\b|कृषि|खेती|किसान|फसल|शेती|शेतकरी|पीक|पिक|कृषी|बाजारभाव|मंडी भाव|पेरणी|सिंचन|मृदा|खत|ऊस|कापूस|सोयाबीन|धान|गेहूं|गहू/i.test(title);
+}
 export function parseFeed(xml,now=Date.now()){
   if(typeof xml!=="string"||!/<(?:rss|rdf:RDF)\b/i.test(xml))throw new Error("Invalid RSS");
   const results=[],seen=new Set();
@@ -21,6 +24,7 @@ export function parseFeed(xml,now=Date.now()){
     try {const u=new URL(link);if(u.protocol!=="https:"||u.username||u.password)continue;}catch{continue;}
     if(!title||!Number.isFinite(date)||date>now+86400000||date<now-8*86400000||seen.has(link))continue;
     if(source&&title.endsWith(" - "+source))title=title.slice(0,-source.length-3);
+    if(!isAgriculturalTitle(title))continue;
     seen.add(link);results.push({title:title.slice(0,350),link,source:(source||"News feed").slice(0,100),publishedAt:new Date(date).toISOString()});
   }
   return results.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,24);
