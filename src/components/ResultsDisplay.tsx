@@ -1,7 +1,7 @@
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PredictionResult } from "@/pages/Index";
+import type { PredictionResult } from "@/pages/Index";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 
@@ -22,7 +22,7 @@ export const ResultsDisplay = ({ results }: ResultsDisplayProps) => {
       
       const a = document.createElement('a');
       a.href = url;
-      a.download = `weed-detection-result-${Date.now()}.jpg`;
+      a.download = `field-analysis-result-${Date.now()}.jpg`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import type { Detection } from "@/pages/Index";
+import { classifyDetection, needsReview } from "@/lib/prediction";
 
 interface SMSNotificationProps {
   detections: Detection[];
@@ -20,21 +21,10 @@ export const SMSNotification = ({ detections }: SMSNotificationProps) => {
   const [sent, setSent] = useState(false);
 
   const formatDetectionsForSMS = () => {
-    const header = t("sms.header", "🌱 Weed Detection Results:\n");
-    
-    const detectionList = detections
-      .map((d, i) => {
-        let line = `${i + 1}. ${d.label} (${(d.confidence * 100).toFixed(0)}%)`;
-        if (d.fertilizer) {
-          line += `\n   💊 ${d.fertilizer}: ${d.quantity} - ${d.frequency}`;
-        }
-        return line;
-      })
-      .join("\n");
-
-    const footer = t("sms.footer", "\n\n🚜 Weed Vision AI - Kisan ka Saathi");
-    
-    return header + detectionList + footer;
+    const lines = detections.map((d, index) =>
+      `${index + 1}. ${d.label.replace(/_/g, " ")} · ${t(`review.kind.${classifyDetection(d.label)}`)} (${d.confidence.toFixed(1)}%)${needsReview(d) ? ` · ${t("review.needsReview")}` : ""}`
+    );
+    return [t("review.shareTitle"), ...lines, "", t("review.noPrescription")].join("\n");
   };
 
   const handleSendSMS = async () => {

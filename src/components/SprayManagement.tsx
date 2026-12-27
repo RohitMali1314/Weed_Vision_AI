@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { format, isPast, isToday, isTomorrow, addDays, differenceInDays } from "date-fns";
+import { format, isPast, isToday, isTomorrow, differenceInDays, startOfDay } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sprout, Plus, Trash2, CalendarDays, AlertTriangle, CheckCircle, Clock, Edit2, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,12 +28,6 @@ interface SprayRecord {
   created_at: string;
 }
 
-const SPRAY_INTERVALS: Record<string, number> = {
-  fertilizer: 15,
-  herbicide: 7,
-  pesticide: 10,
-};
-
 export const SprayManagement = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -48,6 +42,7 @@ export const SprayManagement = () => {
   const [productName, setProductName] = useState("");
   const [quantity, setQuantity] = useState("");
   const [sprayDate, setSprayDate] = useState<Date | undefined>(new Date());
+  const [nextDate, setNextDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     fetchRecords();
@@ -73,18 +68,21 @@ export const SprayManagement = () => {
     setProductName("");
     setQuantity("");
     setSprayDate(new Date());
+    setNextDate(undefined);
     setEditingId(null);
     setShowForm(false);
   };
 
   const handleSubmit = async () => {
-    if (!cropName || !sprayType || !productName || !quantity || !sprayDate) {
+    if (!cropName || !sprayType || !productName || !quantity || !sprayDate || !nextDate) {
       toast({ title: t("spray.fillAll"), variant: "destructive" });
       return;
     }
 
-    const interval = SPRAY_INTERVALS[sprayType] || 10;
-    const nextDate = addDays(sprayDate, interval);
+    if (startOfDay(nextDate) < startOfDay(sprayDate)) {
+      toast({ title: t("review.invalidReviewDate"), variant: "destructive" });
+      return;
+    }
 
     if (editingId) {
       const { error } = await supabase
@@ -132,6 +130,7 @@ export const SprayManagement = () => {
     setProductName(record.product_name);
     setQuantity(record.quantity);
     setSprayDate(new Date(record.spray_date));
+    setNextDate(new Date(record.next_spray_date));
     setEditingId(record.id);
     setShowForm(true);
   };
@@ -217,9 +216,10 @@ export const SprayManagement = () => {
             </div>
           )}
         </CardTitle>
-        <CardDescription>{t("spray.description")}</CardDescription>
+        <CardDescription>{t("review.sprayDescription")}</CardDescription>
       </CardHeader>
       <CardContent className="p-6 space-y-6">
+        <p className="text-sm text-muted-foreground">{t("review.legacySprayNote")}</p>
         {/* Add / Toggle Form Button */}
         <Button
           onClick={() => { if (showForm) resetForm(); else setShowForm(true); }}
@@ -292,12 +292,18 @@ export const SprayManagement = () => {
                   </Popover>
                 </div>
                 <div className="space-y-2">
-                  <Label>{t("spray.nextSpray")}</Label>
-                  <div className="flex items-center h-10 px-3 rounded-md border border-input bg-muted text-muted-foreground text-sm">
-                    {sprayDate && sprayType
-                      ? format(addDays(sprayDate, SPRAY_INTERVALS[sprayType] || 10), "PPP")
-                      : t("spray.autoCalculated")}
-                  </div>
+                  <Label>{t("review.followUpDate")}</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button aria-label={t("review.followUpDate")} variant="outline" className={cn("w-full justify-start text-left font-normal", !nextDate && "text-muted-foreground")}>
+                        <CalendarDays className="mr-2 h-4 w-4" />
+                        {nextDate ? format(nextDate, "PPP") : t("spray.pickDate")}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar mode="single" selected={nextDate} onSelect={setNextDate} disabled={sprayDate ? { before: startOfDay(sprayDate) } : undefined} className="p-3 pointer-events-auto" />
+                    </PopoverContent>
+                  </Popover>
                 </div>
                 <div className="md:col-span-2">
                   <Button onClick={handleSubmit} className="w-full gap-2">
@@ -346,7 +352,7 @@ export const SprayManagement = () => {
                     </p>
                     <div className="flex gap-4 text-xs text-muted-foreground">
                       <span>🗓 {t("spray.sprayed")}: {format(new Date(record.spray_date), "dd MMM yyyy")}</span>
-                      <span>📅 {t("spray.next")}: {format(new Date(record.next_spray_date), "dd MMM yyyy")}</span>
+                      <span>📅 {t("review.followUpDate")}: {format(new Date(record.next_spray_date), "dd MMM yyyy")}</span>
                     </div>
                   </div>
                   <div className="flex gap-2 shrink-0">

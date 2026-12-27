@@ -37,3 +37,9 @@ Inspired by common farmer workflow features, this original implementation adds:
 - All new labels in English, Hindi and Marathi. No AI diagnosis, automated pesticide/spray schedule, scheme eligibility determination or disease-risk estimates are fabricated.
 
 Run all unit tests with `node --test tests/*.test.mjs`.
+
+### Guest-only field prediction review upgrade
+- No login/account system added; signed device identity, scan history and local farm notebook remain unchanged.
+- Crop, potential-weed and unmapped model labels are shown separately. The category mapping covers documented labels only (Cotton, Maize, Soybean and known weeds); all other labels require review. The 75% UI review threshold is not calibrated model accuracy.
+- Legacy treatment fields are discarded on new prediction parsing; the scan UI, CSV and WhatsApp reports no longer provide model-generated chemical doses or purchase links. Neutral crop nutrition and weed management guidance explains verification steps.
+- Spray records use a manually selected follow-up inspection date rather than calculating a repeat treatment interval. Previous dates are preserved and marked for review; no database schema migration.
