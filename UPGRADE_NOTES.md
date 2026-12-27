@@ -53,3 +53,6 @@ Run all unit tests with `node --test tests/*.test.mjs`.
 
 ## Release freshness
 The home page now requests HTML from the network on online navigation; the service worker retains the precached app shell as an offline fallback. Existing users may need one refresh to activate the new worker. Do not clear site storage: local crop/task notes are browser-local. Home actions highlight PDF reports and mandi/weather.
+
+## Official provider API contract
+Authenticated provider console verified the live resource with JSON, limit and the documented `filters[state.keyword]` parameter. Records use `arrival_date` in DD/MM/YYYY and numeric min/max/modal prices. The gateway uses the documented filter and offset parameters, then sorts returned records locally by reporting date. No credential or provider request URL is stored in the repository.
